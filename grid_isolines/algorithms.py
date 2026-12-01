@@ -13300,9 +13300,18 @@ class DrillholesOnSectionAlgorithm(IsolinerAlgorithm):
         fout = QgsFields()
         fout.append(QgsField(_uniq("sec"), QVariant.String))
         fout.append(QgsField(_uniq("sec_id"), QVariant.Int))
+        # An interval can appear on several sections. Keep its original
+        # feature ID as an attribute and let GeoPackage assign the output ID.
+        source_id = "source_fid"
+        input_names = {fld.name().casefold() for fld in ifields}
+        while source_id in input_names:
+            source_id += "_"
         for fld in ifields:
-            used.add(fld.name())
-            fout.append(QgsField(fld))
+            output_field = QgsField(fld)
+            if fld.name().casefold() == "fid":
+                output_field.setName(source_id)
+            used.add(output_field.name())
+            fout.append(output_field)
         aux = [_uniq("ztop"), _uniq("zbot"), _uniq("offset")]
         for nm in aux:
             fout.append(QgsField(nm, QVariant.Double))
@@ -13344,7 +13353,8 @@ class DrillholesOnSectionAlgorithm(IsolinerAlgorithm):
                 "значения остаются серыми.")
                 % (grade, vmin, vmax, med, len(gvals), n_all))
             _attach_gradient(context, dest, _style_path("dh_intervals"),
-                             grade, vmin, vmax)
+                             source_id if grade.casefold() == "fid" else grade,
+                             vmin, vmax)
         elif grade:
             feedback.pushWarning(self.tr(
                 "Химия: в поле «%s» нет ни одного числового значения, "
@@ -13361,7 +13371,8 @@ class DrillholesOnSectionAlgorithm(IsolinerAlgorithm):
             cats = [(c, _colour_of(c),
                      c if c else self.tr("(без кода)")) for c in code_list]
             _attach_categories(context, dest, _style_path("dh_intervals"),
-                               icode, cats)
+                               source_id if icode.casefold() == "fid" else icode,
+                               cats)
         else:
             _attach_style(context, dest, _style_path("dh_intervals"))
 
@@ -13451,12 +13462,12 @@ class DrillholesOnSectionAlgorithm(IsolinerAlgorithm):
                 rows.append((ft[f_id], ft[f_md], ft[f_az], ft[f_in]))
             surveys = _dh.read_surveys(rows, summary_extra)
             st = _dh.survey_stats(collars, surveys)
-            ref = summary_extra.get("survey_vertical_ref", 0.0)
+            vertical_ref = summary_extra.get("survey_vertical_ref", 0.0)
             feedback.pushInfo(self.tr(
                 "Инклинометрия: замеров %d по %d скважинам, вертикаль принята "
                 "за %g. Ось строится методом минимальной кривизны, интервалы "
                 "выносятся вдоль неё, отбор по коридору идёт по всей оси.")
-                % (st["stations"], st["holes"], ref))
+                % (st["stations"], st["holes"], vertical_ref))
             # Числа, по которым видно, стоило ли вообще браться за
             # траекторию. На вертикальных данных снос нулевой, и
             # вертикальное допущение остаётся верным.
