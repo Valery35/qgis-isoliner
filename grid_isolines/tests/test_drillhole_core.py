@@ -713,11 +713,23 @@ def test_intervals_of_an_inclined_hole_move_along_the_section():
         collars, holes, [(-500.0, 0.0), (500.0, 0.0)], corridor=0.0, vex=1.0,
         surveys={"A": [(0.0, 90.0, 45.0), (200.0, 90.0, 45.0)]})
     assert cols[0].seg_xy, "координаты вдоль оси не заполнены"
-    (xt, _yt), (xb, _yb), _it = cols[0].seg_xy[0]
+    points, _it = cols[0].seg_xy[0]
+    (xt, _yt), (xb, _yb) = points[0], points[-1]
     assert xb - xt > 50.0, "интервал не поехал вдоль разреза: %.1f" % (xb - xt)
 
 
 # --- несошедшиеся hole_id --------------------------------------------------
+
+def test_interval_keeps_survey_bends_and_clipped_vertices():
+    summary = dh.ReadSummary()
+    collars = dh.read_collars([("A", 0, 0, 100, 100)], summary)
+    holes = dh.assemble(collars, dh.read_intervals([("A", 0, 100, "K")], summary), summary)
+    cols = dh.columns_for_section(collars, holes, [(-500, 0), (500, 0)], 0, 1,
+                                  surveys={"A": [(0, 90, 0), (50, 90, 30), (100, 90, 80)]},
+                                  zclip=(25, 95))
+    for col in (cols[0], dh.clip_columns_profile(cols, [[(0, 90), (1000, 90)]])[0]):
+        assert len(col.path) == 3
+        assert col.seg_xy[0][0] == col.path
 
 def _orphan_case(collar_id, interval_id):
     s = dh.ReadSummary()

@@ -31,6 +31,7 @@
 """
 import hashlib
 import math
+from bisect import bisect_left, bisect_right
 
 try:  # перевод сообщений: язык интерфейса Isoliner, без QGIS - как есть
     from .i18n import tr as _tr
@@ -170,6 +171,33 @@ def profile_y(parts, x, pick_max=True):
     return best
 
 
+def _clip_axis(points, lower=None, upper=None):
+    """Keep the original bends and interpolate intersections with the frame."""
+    clipped = []
+    for (x, y), (xx, yy) in zip(points, points[1:]):
+        lo, hi = 0.0, 1.0
+        if y == yy:
+            if (lower is not None and y < lower) or (upper is not None and y > upper):
+                continue
+        else:
+            for bound, is_lower in ((lower, True), (upper, False)):
+                if bound is None:
+                    continue
+                t = (bound - y) / (yy - y)
+                if (yy > y) == is_lower:
+                    lo = max(lo, t)
+                else:
+                    hi = min(hi, t)
+        if hi <= lo:
+            continue
+        for t in (lo, hi):
+            point = ((x, y) if t == 0 else (xx, yy) if t == 1
+                     else (x + t * (xx - x), y + t * (yy - y)))
+            if not clipped or clipped[-1] != point:
+                clipped.append(point)
+    return clipped
+
+
 def clip_columns_profile(cols, top_parts=None, bot_parts=None,
                          counters=None):
     """Обрезка готовых колонок линиями кровли и подошвы чертежа.
@@ -210,8 +238,12 @@ def clip_columns_profile(cols, top_parts=None, bot_parts=None,
             n_drop += 1
             continue
         sbot = min(sbot, stop)
-        out.append(Column(col.hole_id, col.d, col.offset, segs,
-                          (stop, sbot), stop))
+        paths = None
+        if col.seg_xy is not None:
+            paths = [(_clip_axis(points, ybot, ytop), it) for points, it in col.seg_xy]
+            paths = [(points, it) for points, it in paths if len(points) >= 2]
+        out.append(Column(col.hole_id, col.d, col.offset, segs, (stop, sbot), stop,
+                          seg_xy=paths, path=_clip_axis(col.path, ybot, ytop) if col.path else None))
     if counters is not None:
         counters["n_clip_cut"] = counters.get("n_clip_cut", 0) + n_cut
         counters["n_clip_out"] = counters.get("n_clip_out", 0) + n_clip_out
@@ -1054,6 +1086,16 @@ def columns_for_section(collars, holes, vertices, corridor, vex,
             dd, _o = project_to_polyline(vertices, px, py)
             return dd, pz
         its = sorted(holes[hid], key=lambda i: (i.frm, i.to))
+        path = None
+        if axis is not None:
+            depths = sorted({row[0] for row in axis} | {md for it in its for md in (it.frm, it.to)})
+            nodes = []
+            for md in depths:
+                distance, z = _at(md)
+                nodes.append((distance, z * vex))
+            lower = zmn * vex if zmn is not None else None
+            upper = zmx * vex if zmx is not None else None
+            path = _clip_axis(nodes, lower, upper)
         segs = []
         seg_xy = [] if axis is not None else None
         for it in its:
@@ -1069,7 +1111,10 @@ def columns_for_section(collars, holes, vertices, corridor, vex,
                 ztop, zbot = t2, b2
             segs.append((ztop * vex, zbot * vex, it))
             if seg_xy is not None:
-                seg_xy.append(((dtop, ztop * vex), (dbot, zbot * vex), it))
+                points = nodes[bisect_left(depths, it.frm):bisect_right(depths, it.to)]
+                points = _clip_axis(points, lower, upper)
+                if len(points) >= 2:
+                    seg_xy.append((points, it))
         depth = hole_depth(c, its)
         stop, sbot = c.z, c.z - depth
         if zmn is not None:
@@ -1078,14 +1123,6 @@ def columns_for_section(collars, holes, vertices, corridor, vex,
                 n_holes_out += 1
                 continue
         stick = (stop * vex, min(sbot, stop) * vex)
-        path = None
-        if axis is not None:
-            path = []
-            for md, px, py, pz in axis:
-                dd, _o = project_to_polyline(vertices, px, py)
-                if zmn is not None:
-                    pz = min(max(pz, zmn), zmx)
-                path.append((dd, pz * vex))
         if axis is not None and counters is not None and len(axis) > 1:
             # Смещение забоя по горизонтали: без него наклон на чертеже с
             # большим преувеличением не разглядеть, и человеку не на что

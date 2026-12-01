@@ -13519,15 +13519,15 @@ class DrillholesOnSectionAlgorithm(IsolinerAlgorithm):
                 # верх и низ стоят на разных расстояниях по разрезу. У
                 # вертикальной обе координаты совпадают с устьем, и
                 # геометрия та же, что была.
-                pairs = col.seg_xy if col.seg_xy else [
-                    ((col.d, yt), (col.d, yb), it)
+                pairs = col.seg_xy if col.seg_xy is not None else [
+                    ([(col.d, yt), (col.d, yb)], it)
                     for (yt, yb, it) in col.segments]
-                for ((xt, ytop), (xb, ybot), it) in pairs:
-                    zt, zb = ytop / dd["vex"], ybot / dd["vex"]
+                for points, it in pairs:
+                    zt, zb = points[0][1] / dd["vex"], points[-1][1] / dd["vex"]
                     fa = QgsFeature(fout)
-                    fa.setGeometry(QgsGeometry.fromPolylineXY([
-                        QgsPointXY(xt + ox, ytop + oy),
-                        QgsPointXY(xb + ox, ybot + oy)]))
+                    line = QgsGeometry.fromPolylineXY([QgsPointXY(px + ox, py + oy)
+                                                       for px, py in points])
+                    fa.setGeometry(line)
                     attrs = tag + list(it.extra) + [
                         round(zt, 3), round(zb, 3), off,
                         (_grade_colour(it) if grade
@@ -13536,9 +13536,7 @@ class DrillholesOnSectionAlgorithm(IsolinerAlgorithm):
                     sink.addFeature(fa)
                     if asink is not None:
                         fp = QgsFeature(fout)
-                        fp.setGeometry(QgsGeometry.fromPointXY(
-                            QgsPointXY((xt + xb) / 2.0 + ox,
-                                       (ytop + ybot) / 2.0 + oy)))
+                        fp.setGeometry(line.interpolate(line.length() / 2.0))
                         fp.setAttributes(attrs)
                         asink.addFeature(fp)
                     nseg += 1
