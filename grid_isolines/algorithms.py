@@ -9478,10 +9478,22 @@ class SectionDemoAlgorithm(IsolinerAlgorithm):
                             fv.setAttributes([r[0], round(r[1], 2),
                                               round(r[2], 1), round(r[3], 1)])
                             svsink.addFeature(fv)
+                        if nhole % 3 == 0:
+                            from .tools.demo_fields import demo_axis_intervals
+                            stations = [(round(md, 2), round(az, 1), round(zen, 1))
+                                        for _, md, az, zen in rows_sv]
+                            axis = _dh.axis_from_survey(px, py, round(zc, 2), stations,
+                                                        eoh=round(eoh, 2))
+                            ints = demo_axis_intervals(axis, surf, (xmin, xmax, ymin, ymax), codes)
+                            if nhole % 4 == 0:
+                                ints = [row for row in ints if row[2] in ("Q", "В1", "Пр1")]
                     for frm, to, code in ints:
                         kv = None
                         gsrc = kcl_of.get(code)
                         if gsrc is not None:
+                            if svsink is not None and nhole % 3 == 0:
+                                sx, sy, _ = _dh.point_at_depth(axis, (frm + to) / 2)
+                                ax, ay = np.array([sx]), np.array([sy])
                             kv = round(float(_demo_sample(
                                 gsrc, ax, ay, xmin, xmax, ymin, ymax)[0]), 2)
                         fi = QgsFeature(fint)
