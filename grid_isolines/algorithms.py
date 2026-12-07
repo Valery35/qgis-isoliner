@@ -3893,7 +3893,7 @@ class CategoricalIndicatorAlgorithm(IsolinerAlgorithm):
         return sorted(set(out))
 
     def _prob_contours(self, parameters, context, feedback, prob_path,
-                       classes, nodata, results):
+                       classes, nodata, results, mask_layer=None):
         """Векторные границы по каналам вероятностей.
 
         Строится по растру вероятностей, а не по карте зон: зона хранит только
@@ -3956,7 +3956,7 @@ class CategoricalIndicatorAlgorithm(IsolinerAlgorithm):
             if not dest or not bucket:
                 continue
             out = self._collect(bucket, dest, gtype, context, feedback,
-                                bands=bands)
+                                bands=bands, mask_layer=mask_layer)
             if out:
                 results[key] = out
                 _set_output_name(context, out, _tr("Вероятность %s · %s") % (
@@ -4095,7 +4095,7 @@ class CategoricalIndicatorAlgorithm(IsolinerAlgorithm):
             is_child_algorithm=True)["OUTPUT"]
 
     @staticmethod
-    def _collect(paths, dest, gtype, context, feedback, bands=None):
+    def _collect(paths, dest, gtype, context, feedback, bands=None, mask_layer=None):
         """Один слой берётся как есть, несколько сливаются. Затем чистка полей
         и запись в выход - служебные поля слияния до пользователя не доходят."""
         from qgis import processing
@@ -4105,6 +4105,12 @@ class CategoricalIndicatorAlgorithm(IsolinerAlgorithm):
             else:
                 merged = processing.run("native:mergevectorlayers", {
                     "LAYERS": paths, "OUTPUT": "TEMPORARY_OUTPUT",
+                }, context=context, feedback=feedback,
+                    is_child_algorithm=True)["OUTPUT"]
+            if mask_layer is not None:
+                merged = processing.run("native:clip", {
+                    "INPUT": merged, "OVERLAY": mask_layer,
+                    "OUTPUT": "TEMPORARY_OUTPUT",
                 }, context=context, feedback=feedback,
                     is_child_algorithm=True)["OUTPUT"]
             return CategoricalIndicatorAlgorithm._tidy(
@@ -4296,17 +4302,17 @@ class CategoricalIndicatorAlgorithm(IsolinerAlgorithm):
 
         _set_output_name(context, prob_path, _tr("Вероятности минтипа"))
         _set_output_name(context, zone_path, _tr("Зоны минтипа"))
+        mask_layer = _build_mask(self, parameters, context, feedback,
+                                 self.parameterAsVectorLayer(
+                                     parameters, self.INPUT, context))
         self._prob_contours(parameters, context, feedback, prob_path,
-                            classes, nodata, results)
+                            classes, nodata, results, mask_layer)
         feedback.pushInfo(_tr("Коды зон: ") + "; ".join(
             "%d=%s" % (i, classes[i]) for i in range(K)))
         feedback.pushInfo(_tr(
             "Полосы растра вероятностей подписаны именами классов."))
-        mask_layer = _build_mask(self, parameters, context, feedback,
-                                 self.parameterAsVectorLayer(
-                                     parameters, self.INPUT, context))
         if mask_layer is not None:
-            for _p in results.values():
+            for _p in (prob_path, zone_path, conf_path):
                 clip_raster_by_mask(_p, mask_layer, nodata, context, feedback)
         _save_values(self, _saved)
         feedback.setProgress(100)
