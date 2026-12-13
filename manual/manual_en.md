@@ -2592,6 +2592,8 @@ A plain profile curve over a single grid is built by the native **Elevation Prof
 
 ## 4.02 Boreholes on sections (drilling model)
 
+**Check an inclined borehole.** Choose an interval spanning a change in inclination. Check its colour against the lookup table and follow the coloured line through the bend. Project the same hole onto a second section and verify both outputs in the GeoPackage. Match the hole identifier, section and interval limits.
+
 The **Boreholes on the section** tool places boreholes onto section drawings from a pair of drilling-model layers. It sits in the **Cross-sections** group and works in batch, one run serves every section of the definition.
 
 ### The drilling model
@@ -2976,6 +2978,8 @@ The **Shaft wall unwrap** tool builds a cylindrical section. Around the shaft ax
 Each marker surface gives the line of its intersection with the shaft wall - where the beds dip the lines are tilted and wavy. The axis is set by a collar point layer, the radius is in map units, the vertical scale is as in the section.
 
 ## 4.10 Example for a section (demo)
+
+An inclined borehole interval ends where its trajectory intersects a seam surface. Pick a deviated hole and compare the contact on the section with that intersection. A vertical line through the collar may reach the seam at a different elevation.
 
 The **Example for a section (demo)** tool prepares a complete training set for the **Cross-sections** group, so its tools can be tried without kriging real data. In the panel it stands last in the **Cross-sections** group.
 
