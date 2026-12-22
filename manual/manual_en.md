@@ -52,7 +52,7 @@ Raster band choice in all the tools is a drop-down with band names. A multiband 
 Below is the whole provider as it stands in the **Processing** toolbox.
 
 <!-- TREE -->
-**1. Grid and isolines**
+**01. Grid and isolines**
 
 - `1.01` 2D Kriging (points → raster)
 - `1.02` Minimum curvature (points → raster)
@@ -67,7 +67,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `1.11` Example geophysical profiles (demo)
 - `1.12` Graft a detailed surface into a regional one
 
-**2. Topography**
+**02. Topography**
 
 - `2.01` Download DEM by extent
 - `2.02` Download base topography by extent
@@ -83,14 +83,14 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `2.16` Profiling of slopes
 - `2.17` Remove bridges from a DEM
 
-**2. Topography: diagnostics and repair**
+**02. Topography: diagnostics and repair**
 
 - `2.08` Split contours for validation
 - `2.09` Contour residuals against the DEM
 - `2.10` Terracing check of a DEM
 - `2.11` Remove steps (clamped smoothing)
 
-**3. Additional analysis tools**
+**03. Additional analysis tools**
 
 - `3.01` Categorical indicator kriging
 - `3.02` External Drift Kriging
@@ -102,7 +102,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `3.08` Example for density (demo)
 - `3.09` Example for 3.01 and 3.02 (demo)
 
-**4. Cross-sections**
+**04. Cross-sections**
 
 - `4.01` Cross-section along a line
 - `4.02` Boreholes on sections (drilling model)
@@ -118,7 +118,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `4.12` Attitude from an outcrop trace
 - `4.13` Bed grades at the collars
 
-**5. Geological model (beta)**
+**05. Geological model (beta)**
 
 - `5.01` Consistency of a bed stack
 - `5.02` Example section (demo)
@@ -127,7 +127,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `5.05` Model manifest
 - `5.06` Folding of a surface
 
-**6. Hydrology**
+**06. Hydrology**
 
 - `6.01` Flow and accumulation (D8)
 - `6.02` River network
@@ -141,7 +141,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `6.10` Import section tables
 - `6.11` Example river (demo)
 
-**7. Fractal analysis**
+**07. Fractal analysis**
 
 - `7.01` Fractal dimension
 - `7.02` Box-counting of masks
@@ -149,13 +149,13 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `7.04` Minkowski dimension (vectors)
 - `7.05` Example for fractals (demo)
 
-**8. Data exchange**
+**08. Data exchange**
 
 - `8.01` Read LandXML
 - `8.02` Write LandXML
 - `8.03` Example LandXML (demo)
 
-**9. Subsidence**
+**09. Subsidence**
 
 - `9.01` Tilt and curvature from subsidence
 - `9.02` Horizontal strain

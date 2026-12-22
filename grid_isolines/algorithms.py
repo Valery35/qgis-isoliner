@@ -125,9 +125,9 @@ from . import subsidence  # деформации по оседаниям, без
 from . import palette_lfc  # чтение палитры Leapfrog, без QGIS
 from . import plast_reference  # справочник пластов, без QGIS
 
-GROUP = _tr("1. Грид и изолинии")
+GROUP = _tr("01. Грид и изолинии")
 GROUP_ID = "grid_isolines"
-GROUP_TOPO = _tr("2. Топография")
+GROUP_TOPO = _tr("02. Топография")
 # Цвет тела, для которого цвета нет: серый значит «не знаем».
 UNKNOWN_BODY_COLOR = "#b4b4b4"
 
@@ -136,21 +136,21 @@ GROUP_TOPO_ID = "topography"
 # провайдера плоское, поэтому ветка делается именем, которое сортируется сразу
 # за топографией. Заодно демо-генератор снова оказывается последним в рабочей
 # группе, и перенумеровывать его не нужно.
-GROUP_TOPODIAG = _tr("2. Топография: диагностика и правка")
+GROUP_TOPODIAG = _tr("02. Топография: диагностика и правка")
 GROUP_TOPODIAG_ID = "topography_diag"
-GROUP2 = _tr("3. Дополнительные инструменты анализа")
+GROUP2 = _tr("03. Дополнительные инструменты анализа")
 GROUP2_ID = "extra_tools"
-GROUP3 = _tr("4. Разрез")
+GROUP3 = _tr("04. Разрез")
 GROUP3_ID = "section"
-GROUP_GEO = _tr("5. Геологическая модель (бета)")
+GROUP_GEO = _tr("05. Геологическая модель (бета)")
 GROUP_GEO_ID = "geomodel"
-GROUP_HYDRO = _tr("6. Гидрология")
+GROUP_HYDRO = _tr("06. Гидрология")
 GROUP_HYDRO_ID = "hydro_rivers"
-GROUP5 = _tr("7. Фрактальный анализ")
+GROUP5 = _tr("07. Фрактальный анализ")
 GROUP5_ID = "fractal_analysis"
-GROUP_EXCHANGE = _tr("8. Обмен данными")
+GROUP_EXCHANGE = _tr("08. Обмен данными")
 GROUP_EXCHANGE_ID = "exchange"
-GROUP_SUBS = _tr("9. Сдвижения")
+GROUP_SUBS = _tr("09. Сдвижения")
 GROUP_SUBS_ID = "subsidence"
 
 MODEL_LABELS = [_tr("Сферическая"), _tr("Экспоненциальная"), _tr("Гауссова"), _tr("Степенная")]

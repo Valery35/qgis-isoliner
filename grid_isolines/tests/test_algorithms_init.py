@@ -150,6 +150,9 @@ def test_diagnostics_live_in_their_own_group():
 def test_group_name_sorts_after_topography():
     _install_qgis_stubs()
     from grid_isolines import algorithms as A
+    groups = sorted({cls().group() for cls in A.ALGORITHMS})
+    assert [name.split(".")[0] for name in groups] == [
+        "01", "02", "02", "03", "04", "05", "06", "07", "08", "09", "10"]
     assert A.GROUP_TOPODIAG > A.GROUP_TOPO, (A.GROUP_TOPO, A.GROUP_TOPODIAG)
     assert A.GROUP_TOPODIAG_ID != A.GROUP_TOPO_ID
 

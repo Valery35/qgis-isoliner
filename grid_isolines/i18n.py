@@ -1656,7 +1656,7 @@ TRANSLATIONS = {
     'Поверхность дрейфа (растр) + поле dz, для внешнего дрейфа': 'Drift surface (raster) + dz field, for external drift',
     "Даёт готовую пару для кригинга с внешним дрейфом. Это растр гладкой сторонней поверхности s, известной всюду, и поле dz скважин, линейно с ней связанное. Дальше запустите «Кригинг с внешним дрейфом» по полю dz с этим растром как дрейфом. Если вывод пропущен, поле dz не добавляется. По умолчанию выключено.":
         'Enable this output to get a pair for external drift kriging: a raster of a smooth secondary surface s (known everywhere) and a wells dz field linearly related to it. Run External Drift Kriging on dz with this raster as the drift. If the output is skipped, the dz field is not added. Off by default.',
-    '1. Грид и изолинии': '1. Grid and isolines',
+    '01. Грид и изолинии': '01. Grid and isolines',
     '3. Дополнительные инструменты': '3. Additional tools',
     '3.04 Карта вероятности превышения': '3.04 Exceedance probability map',
     'P(<%.4g)': 'P(<%.4g)',
@@ -1745,7 +1745,7 @@ TRANSLATIONS = {
     'Поверхность 2 · граница (демо)': 'Surface 2 · boundary (demo)',
     'Поверхность 3 · подошва (демо)': 'Surface 3 · floor (demo)',
     'Разрез 1': 'Section 1',
-    '2. Топография: диагностика и правка': '2. Topography: diagnostics and repair',
+    '02. Топография: диагностика и правка': '02. Topography: diagnostics and repair',
     '2.08 Разделить горизонтали для проверки': '2.08 Split contours for validation',
     '2.09 Невязка горизонталей против ЦМР': '2.09 Contour residuals against the DEM',
     '2.10 Диагностика террасинга ЦМР': '2.10 Terracing check of a DEM',
@@ -1961,7 +1961,7 @@ TRANSLATIONS = {
     'точек': 'points',
     'фаза %{x:.3f}<br>ячеек %{y}<extra></extra>': 'phase %{x:.3f}<br>cells %{y}<extra></extra>',
     'ячеек': 'cells',
-    '4. Разрез': '4. Cross-sections',
+    '04. Разрез': '04. Cross-sections',
     '4.01 Разрез по линии': '4.01 Cross-section along a line',
     'Вертикальное преувеличение (как в разрезе)': 'Vertical exaggeration (as in the section)',
     'Готово: три поверхности (две залежи), линия и скважины. Поверхности и линию подайте в «Разрез по линии»; скважины с полями h1, h2, h3 и линию - в «Скважины на разрез».': 'Done: three surfaces (two beds), a line and boreholes. Feed the surfaces and the line into Cross-section along a line; feed the boreholes with the h1, h2, h3 fields and the line into Boreholes on a section.',
@@ -2010,7 +2010,7 @@ TRANSLATIONS = {
     'Значение масштаба (отношение Г:В или множитель)': 'Scale value (H:V ratio or exaggeration)',
     'множитель': 'exaggeration factor',
     'отношение Г:В (ширина:высота)': 'H:V ratio (width:height)',
-    '3. Дополнительные инструменты анализа': '3. Additional analysis tools',
+    '03. Дополнительные инструменты анализа': '03. Additional analysis tools',
     '4.04 Пересечение поверхностей с разрезом': '4.04 Intersect surfaces with the section',
     'В определении нет линии.': 'The definition has no line.',
     'В слое оси нет точки.': 'The axis layer has no point.',
@@ -2584,9 +2584,9 @@ TRANSLATIONS = {
     'Поле весов декластеризации (из 1.05)': 'Declustering weight field (from 1.05)',
     'Доли классов взвешены декластеризацией (поле «%s»).': 'Class proportions weighted by declustering (field "%s").',
     'Метрики взвешены декластеризацией (поле «%s»).': 'Metrics weighted by declustering (field "%s").',
-    '5. Геологическая модель (бета)': '5. Geological model (beta)',
-    '6. Гидрология': '6. Hydrology',
-    '7. Фрактальный анализ': '7. Fractal analysis',
+    '05. Геологическая модель (бета)': '05. Geological model (beta)',
+    '06. Гидрология': '06. Hydrology',
+    '07. Фрактальный анализ': '07. Fractal analysis',
     '5.01 Согласованность пачки пластов': '5.01 Consistency of a bed stack',
     'Кровли и подошвы пластов': 'Roofs and floors of the beds',
     'Справочник пластов (порядок сверху вниз)': 'Bed reference (order from top down)',
@@ -3358,7 +3358,7 @@ TRANSLATIONS = {
     'Эффективная сигма постоянна (%.4g): у слоя одинаковая точность, карта доверия вырождена.':
         'Effective sigma is constant (%.4g): the layer has uniform precision, the trust map is degenerate.',
     # --- 2. Топография ---
-    '2. Топография': '2. Topography',
+    '02. Топография': '02. Topography',
     '2.01 Загрузка ЦМР по рамке': '2.01 Download DEM by extent',
     '2.02 Загрузка топоосновы по рамке': '2.02 Download base topography by extent',
     '2.07 Демо-рельеф': '2.07 Demo relief',
@@ -3626,8 +3626,8 @@ TRANSLATIONS = {
         '8.02 Write LandXML',
     'Пишет набор файлов LandXML с одной и той же местностью, записанной по-разному. Нужен, чтобы проверить чтение на материале, ответ по которому известен заранее, и чтобы увидеть, как выглядит файл, пришедший из чужой программы.\n\nГеометрия во всех файлах одна: двенадцать съёмочных точек, две линии, поверхность из двадцати точек, трасса длиной 240 м с круговой кривой, продольный профиль и три створа. Различается только способ записи, поэтому результаты чтения сопоставимы между собой.\n\nВарианты отвечают тому, что программы пишут на деле. Футы выгружает Civil 3D, поверхность одними точками без граней тоже он, в режиме выгрузки точками. Поверхность одними бровками пишет Trimble Business Center, когда отдаёт трассу поверхностью. Порядок координат в схеме не закреплён, поэтому есть файл с обратным порядком. Раздел единиц и система координат по схеме необязательны, и файлы без них встречаются.\n\nПорядок работы простой. Напишите файлы, подайте их в **8.01 Принять LandXML** и сверьте журнал с описанием варианта. Для файла с обратным порядком координат снимите флажок порядка, иначе точки уедут за экватор.':
         "Writes a set of LandXML files holding one and the same terrain written in different ways. It is needed to check the reading against material whose answer is known in advance, and to see what a file coming from somebody else's program looks like.\n\nThe geometry is the same in every file: twelve survey points, two lines, a surface of twenty points, an alignment 240 m long with a circular curve, a profile and three cross sections. Only the way of writing differs, so the reading results are comparable.\n\nThe variants follow what the programs actually write. Feet are exported by Civil 3D, and so is the surface as points without faces, in its point export mode. The surface by breaklines alone is written by Trimble Business Center when it hands over an alignment as a surface. The coordinate order is not fixed by the schema, so there is a file with the reverse order. The units section and the coordinate system are optional by the schema, and files without them turn up.\n\nThe workflow is simple. Write the files, feed them into **8.01 Read LandXML** and check the log against the variant description. For the file with the reverse coordinate order clear the order checkbox, otherwise the points land beyond the equator.",
-    '8. Обмен данными':
-        '8. Data exchange',
+    '08. Обмен данными':
+        '08. Data exchange',
     '8.03 Пример LandXML (демо)':
         "8.03 Example LandXML (demo)",
     'Варианты':
@@ -4362,8 +4362,8 @@ TRANSLATIONS = {
         "temporary or long stopped (δ₀ = 65°)",
     "Наклоны по интервалам реперов":
         "Tilt by benchmark interval",
-    "9. Сдвижения":
-        "9. Subsidence",
+    "09. Сдвижения":
+        "09. Subsidence",
     "Единицы оседаний":
         "Subsidence units",
     "Поле текущей длины":
