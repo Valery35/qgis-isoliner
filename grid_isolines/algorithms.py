@@ -27807,12 +27807,14 @@ class LineamentAnomalyAlgorithm(LineamentNodesAlgorithm):
 class LineamentDemoAlgorithm(_LineamentTool):
     FIELD_LABELS = {"az_deg": "Азимут оси, градусы", "len_m": "Длина линии, м",
                     "tort": "Извилистость линии"}
-    HELP = "Учебная поверхность 4 × 3 км, ячейка 10 м, три уступа на складчатом фоне с шумом. Эталон даёт три узла. Подайте растр в 10.02, затем линии в 10.03 и сравните с эталоном. При одинаковом начальном числе шум повторяется. Нулевое стандартное отклонение отключает шум. Дополнительно создаются растр с кольцом 600 м и дугой 450 м для 10.07 и две сети для 10.08. Сравните эталон с обеими сетями. Ожидается 3, 2 и 1 горизонт. Для 10.09 используйте эталон и шаг 250 м. Координаты условные, проекция UTM 40N."
+    HELP = "По умолчанию учебная поверхность 4 × 3 км, ячейка 10 м, три уступа на складчатом фоне с шумом. Эталон даёт три узла. Подайте растр в 10.02, затем линии в 10.03 и сравните с эталоном. При одинаковом начальном числе шум повторяется. Нулевое стандартное отклонение отключает шум. Дополнительно создаются растр с кольцом 600 м и дугой 450 м для 10.07 и две сети для 10.08. Сравните эталон с обеими сетями. Ожидается 3, 2 и 1 горизонт. Для 10.09 используйте эталон и шаг 250 м. Область можно взять по слою, по холсту, нарисовать или задать координатами. Выберите проекцию в метрах. Демо вписывается по центру с сохранением пропорций. Без области используется участок 4 × 3 км в UTM 40N. Для местной площади берите параметры из журнала."
 
     def name(self): return "lineament_demo"
     def displayName(self): return _tr("10.10 Пример линеаментного анализа (демо)")
 
     def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterExtent(
+            "EXTENT", _tr("Область (экстент)"), optional=True))
         self._number("SEED", "Начальное число генератора", 42, 0, 2147483647, True)
         self._number("NOISE", "Стандартное отклонение шума, м", .35, 0, 100)
         self._grid("Учебная поверхность с уступами")
@@ -27824,11 +27826,26 @@ class LineamentDemoAlgorithm(_LineamentTool):
                 key, title, QgsProcessing.SourceType.TypeVectorLine, optional=True, createByDefault=True))
 
     def _process(self, p, context, feedback):
-        crs = QgsCoordinateReferenceSystem("EPSG:32640")
         z, truth = _lin.demo(self.parameterAsInt(p, "SEED", context),
                              self.parameterAsDouble(p, "NOISE", context))
-        gt = (500000., 10., 0., 6603000., 0., -10.)
-        lines = [[(500000+x, 6600000+y) for x,y in line] for line in truth]
+        crs = QgsCoordinateReferenceSystem("EPSG:32640")
+        center = QgsPointXY(502000., 6601500.)
+        scale = 1.
+        if p.get("EXTENT"):
+            crs = self.parameterAsExtentCrs(p, "EXTENT", context)
+            self._metric(crs)
+            rect = self.parameterAsExtent(p, "EXTENT", context, crs)
+            if rect.isEmpty() or not rect.isFinite():
+                raise QgsProcessingException(_tr("Не задана корректная область (экстент)."))
+            center = rect.center()
+            scale = min(rect.width()/4000., rect.height()/3000.)
+        cell = 10*scale
+        west = center.x() - z.shape[1]*cell/2
+        south = center.y() - z.shape[0]*cell/2
+        gt = (west, cell, 0., south + z.shape[0]*cell, 0., -cell)
+        lines = [[(west+x*scale, south+y*scale) for x,y in line] for line in truth]
+        feedback.pushInfo(_tr("Ячейка %.6g м. Для 10.03 разрыв %.6g м, смещение %.6g м. Для 10.07 радиусы %.6g–%.6g м. Для 10.08 полуширина %.6g м. Для 10.05, 10.06 и 10.09 квадрат %.6g м.")
+                          % tuple(k*scale for k in (10, 250, 20, 200, 800, 50, 250)))
         result = self._save_grid(p, context, z, gt, crs)
         result.update(self._save_shapes(p, context, crs, lines))
         if p.get("RING_GRID"):
@@ -27837,7 +27854,7 @@ class LineamentDemoAlgorithm(_LineamentTool):
             result.update(self._save_grid(p, context, surface, gt, crs, "RING_GRID"))
         for key, shifts in (("H2", (25, -30, 180)), ("H3", (-20, 200, -175))):
             if p.get(key):
-                shifted = [[(x,y+delta) for x,y in line] for line,delta in zip(lines,shifts)]
+                shifted = [[(x,y+delta*scale) for x,y in line] for line,delta in zip(lines,shifts)]
                 result.update(self._save_shapes(p, context, crs, shifted, key=key))
         return result
 

@@ -4523,6 +4523,6 @@ Index from 0 to 100 per square. Line and node densities are divided by their res
 
 ## 10.10 Lineament analysis example (demo)
 
-Synthetic 4 × 3 km surface with 10 m cells, three scarps, a fold and noise. The reference has three nodes. Run 10.02 and 10.03. A fixed seed repeats the noise. Zero noise disables it. Extra outputs include a 600 m ring and a 450 m arc for 10.07 plus two networks for 10.08. Compare the reference with both networks to get 3, 2 and 1 horizons. Run 10.09 on the reference with 250 m cells. Synthetic coordinates in UTM 40N.
+Default synthetic 4 × 3 km surface with 10 m cells, three scarps, a fold and noise. The reference has three nodes. Run 10.02 and 10.03. A fixed seed repeats the noise. Zero noise disables it. Extra outputs include a 600 m ring and a 450 m arc for 10.07 plus two networks for 10.08. Compare the reference with both networks to get 3, 2 and 1 horizons. Run 10.09 on the reference with 250 m cells. Select the area from a layer or the map canvas, draw it or enter coordinates. Use a projected CRS in metres. The example fits centrally at a uniform scale. An empty extent uses the original 4 × 3 km area in UTM 40N. For a local area use the settings reported in the log.
 
 Demo check. With seed 42 the detected radii are 599.7 and 448.5 m. Use the reference layer and both extra networks in 10.08 with a 50 m corridor half-width, 10 degrees tolerance and 60 percent minimum coverage. The reference network gives a peak index of 80 at a cell size of 250 m and equal weights.
