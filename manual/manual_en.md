@@ -161,7 +161,17 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `9.02` Horizontal strain
 - `9.03` Example subsidence trough (demo)
 
-_Tools in total: 79_
+**10. Lineament analysis**
+
+- `10.01` Multi-azimuth hillshade
+- `10.02` Automatic lineament extraction
+- `10.03` Merge and filter lineaments
+- `10.04` Lineament orientation rose
+- `10.05` Lineament density
+- `10.06` Intersection nodes and density
+- `10.07` Lineament analysis example (demo)
+
+_Tools in total: 86_
 <!-- /TREE -->
 
 # Quick start
@@ -4467,3 +4477,35 @@ Open the log via **Plugins - Isoliner - Log** or with the **Log** button in the 
 # License and support
 
 The plugin is distributed under the GNU GPL v2 or later (GPL-2.0-or-later) - the same as QGIS itself. The full text is in the bundled LICENSE file. © Inform++ LLC, www.informpp.ru.
+
+# 10. Lineament analysis
+
+Start with 10.07. Run 10.02 on the synthetic surface. Set the maximum gap in 10.03 to 250 m. The eight fragments form three traces with three intersections. Gold shows the reference, teal the interpretation and red the nodes. Check candidates against independent geological evidence.
+
+## 10.01 Multi-azimuth hillshade
+
+Eight hillshade bands clockwise from grid north in 45° steps. Sun elevation 45°. Elevations in metres. Use the original surface for 10.02.
+
+## 10.02 Automatic lineament extraction
+
+Traces straight scarp segments at local gradient maxima. Higher percentiles suppress weaker edges. Check candidates against geological evidence. Start with the surface from 10.07.
+
+## 10.03 Merge and filter lineaments
+
+Joins facing ends of similar bearing. The length includes bridges. Verify them against the surface. Compare gaps of 100 and 250 m on the demo.
+
+## 10.04 Lineament orientation rose
+
+Two roses by count and length. Chord bearings of open parts are measured clockwise from grid north modulo 180°. Opposite sectors mirror each other.
+
+## 10.05 Lineament density
+
+Total length within each square in kilometres per square kilometre. Grid starts at the top left of the line extent. Edge cells use their full area.
+
+## 10.06 Intersection nodes and density
+
+Counts point intersections between lines including touching ends. Shared nodes count once. Overlapping segments are skipped. With no intersections only a zero raster is returned.
+
+## 10.07 Lineament analysis example (demo)
+
+Synthetic 4 × 3 km surface with 10 m cells, three scarps, a fold and noise. The reference has three nodes. Run 10.02 on the raster, then 10.03 on the lines and compare with the reference.

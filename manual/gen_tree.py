@@ -15,7 +15,9 @@ gnames = dict(re.findall(r'(GROUP\w*) = _tr\("([^"]+)"\)', src))
 # Порядок групп в дереве. Новую группу надо вписывать сюда: без этого
 # её инструменты в список не попадут вовсе, а ошибки не будет.
 order = ["GROUP", "GROUP_TOPO", "GROUP_TOPODIAG", "GROUP2", "GROUP3",
-         "GROUP_GEO", "GROUP_HYDRO", "GROUP5", "GROUP_EXCHANGE", "GROUP_SUBS"]
+         "GROUP_GEO", "GROUP_HYDRO", "GROUP5", "GROUP_EXCHANGE", "GROUP_SUBS",
+         "GROUP_LINES"]
+gnames["GROUP_LINES"] = "10. Линеаментный анализ"
 
 def first_str(fn):
     for c in ast.walk(fn):
@@ -24,6 +26,7 @@ def first_str(fn):
     return None
 
 items = {}
+groups_by_class = {}
 for n in ast.walk(tree):
     if not isinstance(n, ast.ClassDef):
         continue
@@ -35,6 +38,11 @@ for n in ast.walk(tree):
             for c in ast.walk(f):
                 if isinstance(c, ast.Name) and c.id in gnames:
                     grp = c.id
+    if n.name == "_LineamentTool":
+        grp = "GROUP_LINES"
+    for base in n.bases:
+        grp = grp or groups_by_class.get(getattr(base, "id", None))
+    groups_by_class[n.name] = grp
     if disp and grp:
         items.setdefault(grp, []).append(disp)
 
