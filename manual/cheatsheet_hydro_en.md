@@ -18,7 +18,7 @@ header-includes:
 
 \begin{center}
 {\Large\sffamily\bfseries Isoliner · Hydrology: from a section to a flood extent}\\[1pt]
-{\small Cheat sheet for the "6. Hydrology" group · QGIS 3.16+ · Isoliner plugin · no external dependencies}
+{\small Cheat sheet for the "06. Hydrology" group · QGIS 3.16+ · Isoliner plugin · no external dependencies}
 \end{center}
 
 \vspace{2pt}
@@ -76,7 +76,7 @@ Observed levels come in their own table with an elevation and a label such as **
 
 # A river DEM with a bed: what to click
 
-The task is to get a relief where the banks are steep, the water edge sits at a surveyed elevation and a bed is drawn in the channel. The tool is **2.03 Topo2Raster**, the "2. Topography" group.
+The task is to get a relief where the banks are steep, the water edge sits at a surveyed elevation and a bed is drawn in the channel. The tool is **2.03 Topo2Raster**, the "02. Topography" group.
 
 **Prepare the layers.**
 

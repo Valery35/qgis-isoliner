@@ -6,7 +6,7 @@ toc-title: "Contents"
 
 # Introduction
 
-Isoliner is a Processing provider for interpolating point data, building isolines and working with terrain. The kriging core is the KB2D algorithm from GSLIB. It works on roof elevations, thicknesses, geomechanical properties, chemistry and any numeric well attribute. The tools are split into seven groups.
+Isoliner is a Processing provider for interpolating point data, building isolines and working with terrain. The kriging core is the KB2D algorithm from GSLIB. It works on roof elevations, thicknesses, geomechanical properties, chemistry and any numeric well attribute. Isoliner has 89 tools. Group numbers run from 01 to 10. Both topography groups use 02. Tool numbers such as 1.01 and 10.10 are unchanged.
 
 - **Grid and isolines** - the main processing flow, from declustering to isolines.
 - **Topography** - terrain from open data, its checking and repair, earthwork volumes and open pits.
@@ -16,6 +16,8 @@ Isoliner is a Processing provider for interpolating point data, building isoline
 - **Hydrology** - flow, river network, basins and catchments, cross-sections, rating curves and flooding.
 - **Fractal analysis** - dimensions of surfaces, masks and lines.
 - **Data exchange** - reading and writing LandXML.
+- **Subsidence** - tilt, curvature and horizontal strain.
+- **Lineament analysis** - mapping linear features and intersections. Start with demo 10.10.
 
 A few terms used below. A variogram describes how much more strongly values differ as the distance between points grows. The sill is the level it reaches (close to the data variance). The nugget (from the "nugget effect") is the jump of the variogram at zero - the scatter at arbitrarily small distances caused by measurement noise and microvariability.
 
@@ -25,7 +27,7 @@ The main way is from the official QGIS repository. Open Plugins → Manage and I
 
 The alternative way is from a ZIP file. Plugins → Manage and Install Plugins → Install from ZIP. This is handy for offline installation and pre-release builds.
 
-After installation the tools appear in the **Processing** panel, under the **Isoliner** provider, in the same seven groups. They run in QGIS 3.16 and newer. Nothing has to be installed alongside it, everything is computed with the means QGIS already ships with.
+After installation the tools appear in the **Processing** panel, under the **Isoliner** provider. They run in QGIS 3.16 and newer. Nothing has to be installed alongside it, everything is computed with the means QGIS already ships with.
 
 ## Updating
 
@@ -313,7 +315,7 @@ Your own source is added without touching the code. Set the layer up in QGIS as 
 
 Basemaps are served in the web projection while a project usually works in a local system. If the coordinate system of the project has a datum, the transformation is computed and the basemap lines up. If it has none, the imagery shifts silently, so the window warns about it in advance, before anything is added.
 
-# 1. Grid and isolines
+# 01. Grid and isolines
 
 ## The elevation from the geometry
 
@@ -1396,11 +1398,11 @@ If empty cells do end up in the result, their count is reported in the log. A ce
 
 ## Topography: terrain from open data
 
-The **"2. Topography"** group answers a frequent request - the best possible terrain model from open data, out of the box. The front door to the group is the DEM downloader by extent. Next to it stand the vector base map from OpenStreetMap and Topo2Raster, which builds terrain from points and contours.
+The **"02. Topography"** group answers a frequent request - the best possible terrain model from open data, out of the box. The front door to the group is the DEM downloader by extent. Next to it stand the vector base map from OpenStreetMap and Topo2Raster, which builds terrain from points and contours.
 
-Then come terrain preparation with depression filling, slope with aspect, and peaks. Flow and accumulation, the river network, basins and catchments are in the **«6. Hydrology»** group, which continues this chain. Nothing has to be installed for it, no GRASS, no SAGA, no other third-party modules.
+Then come terrain preparation with depression filling, slope with aspect, and peaks. Flow and accumulation, the river network, basins and catchments are in the **«06. Hydrology»** group, which continues this chain. Nothing has to be installed for it, no GRASS, no SAGA, no other third-party modules.
 
-Next to it stands the **"2. Topography: diagnostics and repair"** group. It holds the tools that check a finished relief - splitting contours into sets, the residual against the DEM and the search for terracing. A separate group is needed because Processing has no subgroups, and keeping the checks inside the working chain is awkward, they break the sequence of building. The tool numbering stays continuous with topography.
+Next to it stands the **"02. Topography: diagnostics and repair"** group. It holds the tools that check a finished relief - splitting contours into sets, the residual against the DEM and the search for terracing. A separate group is needed because Processing has no subgroups, and keeping the checks inside the working chain is awkward, they break the sequence of building. The tool numbering stays continuous with topography.
 
 All output layers of the group land in the **Topography** group of the layer tree, so they do not drown among the working layers of the project. The tools of the group chain together. Downloader 2.01 delivers a ready metric DEM that goes straight into isolines (1.04) and any computation of the group. Watercourses from 2.02 and the river network from 6.02 fit Topo2Raster (2.03) as streamlines as is, because their vertices run downstream.
 
@@ -1408,7 +1410,7 @@ All output layers of the group land in the **Topography** group of the layer tre
 
 The full list of output-layer fields is in the **Electrical-prospecting / Subsidence profiles** appendix section ("Demo-layer fields" at the end of the manual).
 
-# 2. Topography
+# 02. Topography
 
 ## 2.01 Download DEM by extent
 
@@ -1642,7 +1644,7 @@ When no extent is given, the demo lands next to the project layers. Their combin
 
 So in an empty project set the **Where to place it (extent)** parameter. The relief will land there, and the grid size is computed from the extent and the cell size.
 
-# 2. Topography: diagnostics and repair
+# 02. Topography: diagnostics and repair
 
 ## 2.08 Split contours for validation
 
@@ -1803,7 +1805,7 @@ It does not bring back what is not in the data. If a narrow cut was shaved off w
 | Relief without steps | The output raster. | created |
 | Before and after report (HTML) | Table, histograms, reading. | created |
 
-# 2. Topography (continued)
+# 02. Topography (continued)
 
 ## 2.12 Cut and fill (earthwork volumes)
 
@@ -2015,7 +2017,7 @@ The surface is only lowered. A cell that is already below the interpolation, suc
 
 The tool does not fill depressions. For flow calculations the corrected DEM goes into **2.04 Terrain preparation**, then into 6.01 and 6.02. The easiest check is the river network: it no longer breaks at the crossing.
 
-# 3. Additional analysis tools
+# 03. Additional analysis tools
 
 ## 3.01 Categorical indicator kriging
 
@@ -2421,7 +2423,7 @@ The demo outputs five layers. The wells carry the fields **well**, **roof** (bed
 
 Show it in this order. Build **1.01** on the **roof** field and **3.02** with the marker horizon as the drift, with the same cell and extent. Ordinary kriging smooths the fold away in the gap, kriging with drift reproduces it. On a 6 × 4 km extent with seed 1 and a 30 m cell, the RMS roof error inside the gap is about 2.3 m for **1.01** and about 0.6 m for **3.02**. Then build **3.01** on the **mintype** field and compare the zone map with the true zones, and the confidence raster with the places of error. Errors gather at zone boundaries and where confidence is low.
 
-The grid of the true fields is built like the grids of groups 1 and 3, from the lower left corner of the extent. With the same cell and extent in **1.01**, **3.01** and **3.02**, the results fall on the true fields cell for cell, and the difference is taken with the raster calculator.
+The grid of the true fields is built like the grids of groups 01 and 03, from the lower left corner of the extent. With the same cell and extent in **1.01**, **3.01** and **3.02**, the results fall on the true fields cell for cell, and the difference is taken with the raster calculator.
 
 | Parameter | Purpose | Default |
 |---|---|---|
@@ -2432,7 +2434,7 @@ The grid of the true fields is built like the grids of groups 1 and 3, from the 
 
 If the extent is given in degrees, for example with the project in WGS 84, the demo is built in the UTM system at the extent centre, and all layers come out in it. The zone number and block size in kilometres go to the log. **3.01** and **3.02** run on these layers as they are.
 
-# 4. Cross-sections
+# 04. Cross-sections
 
 ## 4.01 Cross-section along a line
 
@@ -3148,7 +3150,7 @@ Overlaps between samples are counted and go into the summary. Two samples at one
 
 The group brings together tools that work not with a single surface but with a stack. The roofs and floors of neighbouring bodies are tied to one another, and that tie is either kept or broken. Checking it is the first task. The second is to have available material whose answer is known in advance, on which you see where the grid representation works and where it stops working.
 
-# 5. Geological model (beta)
+# 05. Geological model (beta)
 
 ## 5.01 Consistency of a bed stack
 
@@ -3297,7 +3299,7 @@ The task came from practice. Hydrologists build such curves in programs with man
 
 The branch stands on its own and does not overlap with the geological model, the only thing they share is the machinery of profiles.
 
-# 6. Hydrology
+# 06. Hydrology
 
 ## 6.01 Flow and accumulation (D8)
 
@@ -3799,7 +3801,7 @@ Build the example, feed the sections into 6.08 and compare the table of the curv
 
 Soundings as a separate point layer and sampling of the profile from a DEM for sections without Z. Bathymetry is a separate task, the restoration of the bed between surveyed sections along the channel has its own anisotropy. Until it is done, the curves are computed over surfaces where the bed is present.
 
-# 7. Fractal analysis
+# 07. Fractal analysis
 
 ## 7.01 Fractal dimension
 
@@ -3901,7 +3903,7 @@ A generator of study features for the whole fractal five. It gives a branching r
 | RNG seed (Adv.) | The example repeatability. | 1 |
 
 
-# 8. Data exchange
+# 08. Data exchange
 
 The group gathers the tools that exchange data with programs working outside GIS. At present this is LandXML, the interchange format of total-station processing and road design software. Schema 1.2 has stood since 2008 and has barely changed, so a file written by one program is read by the others.
 
@@ -3926,7 +3928,7 @@ Until this tool the data from such programs had to be reduced to tables by hand.
 
 The outputs are optional. Switch off the ones you do not need, the file is parsed once either way.
 
-The surface comes out as 3D faces rather than as a mesh, and that is deliberate - such a layer is taken straight away by **4.06 Intersect a TIN with the section**. Cross sections are placed on the ground across the alignment, and a line with elevations like that is what the tools of the **6. Hydrology** group take.
+The surface comes out as 3D faces rather than as a mesh, and that is deliberate - such a layer is taken straight away by **4.06 Intersect a TIN with the section**. Cross sections are placed on the ground across the alignment, and a line with elevations like that is what the tools of the **06. Hydrology** group take.
 
 Cadastral parcels, pipe networks, roadway objects, field observations and monuments are deliberately not read. These are other people's subject areas, and supporting them halfway is worse than not supporting them at all. When found in the file they are listed in the log.
 
@@ -4076,7 +4078,7 @@ What the set does not hold is an exact reproduction of any one program's export.
 
 Write the files into a folder, feed them one by one into **8.01 Read LandXML** and check the log against the table above. For the file with the reverse coordinate order clear the order checkbox, otherwise the points land beyond the equator.
 
-# 9. Subsidence
+# 09. Subsidence
 
 The group computes deformations of the ground surface from the subsidence of benchmarks. The formulas are taken from the "Instructions on protecting mines from flooding and protecting undermined objects at the Verkhnekamskoye deposit" (Mining Institute, Ural Branch of the Russian Academy of Sciences), section 4. The sixth edition for Uralkali and the 2024 Instructions of the Talitsky mining complex agree in this part.
 
@@ -4523,6 +4525,8 @@ Index from 0 to 100 per square. Line and node densities are divided by their res
 
 ## 10.10 Lineament analysis example (demo)
 
-Default synthetic 4 × 3 km surface with 10 m cells, three scarps, a fold and noise. The reference has three nodes. Run 10.02 and 10.03. A fixed seed repeats the noise. Zero noise disables it. Extra outputs include a 600 m ring and a 450 m arc for 10.07 plus two networks for 10.08. Compare the reference with both networks to get 3, 2 and 1 horizons. Run 10.09 on the reference with 250 m cells. Select the area from a layer or the map canvas, draw it or enter coordinates. Use a projected CRS in metres. The example fits centrally at a uniform scale. An empty extent uses the original 4 × 3 km area in UTM 40N. For a local area use the settings reported in the log.
+In Area (extent), use a layer or the map canvas, draw a rectangle or enter coordinates. To work in a local projection, specify the extent in that CRS. Units must be metres. The demo is centred and scaled uniformly. For a 2 × 1.5 km extent the cell size is 5 m and the gap in 10.03 is 125 m. Read the other scaled settings in the log. Leave the field empty for the default 4 × 3 km area in UTM 40N.
 
-Demo check. With seed 42 the detected radii are 599.7 and 448.5 m. Use the reference layer and both extra networks in 10.08 with a 50 m corridor half-width, 10 degrees tolerance and 60 percent minimum coverage. The reference network gives a peak index of 80 at a cell size of 250 m and equal weights.
+Default synthetic 4 × 3 km surface with 10 m cells, three scarps, a fold and noise. The reference has three nodes. Run 10.02 and 10.03. A fixed seed repeats the noise. Zero noise disables it. Extra outputs include a 600 m ring and a 450 m arc for 10.07 plus two networks for 10.08. Compare the reference with both networks to get 3, 2 and 1 horizons. Run 10.09 on the reference with 250 m cells.
+
+Check at the default extent. With seed 42 the detected radii are 599.7 and 448.5 m. Use the reference layer and both extra networks in 10.08 with a 50 m corridor half-width, 10 degrees tolerance and 60 percent minimum coverage. The reference network gives a peak index of 80 at a cell size of 250 m and equal weights.
