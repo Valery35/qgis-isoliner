@@ -27407,7 +27407,12 @@ class _LineamentTool(IsolinerAlgorithm):
         source = self.parameterAsSource(p, "INPUT", ctx)
         crs = source.sourceCrs()
         self._metric(crs)
-        lines = []
+        lines = list(self._parts(source, fb))
+        if not lines:
+            raise QgsProcessingException(_tr("Нужны незамкнутые линии ненулевой длины."))
+        return lines, crs
+
+    def _parts(self, source, fb):
         for feature in source.getFeatures():
             self._progress(fb, 0)
             geom = feature.geometry()
@@ -27416,10 +27421,24 @@ class _LineamentTool(IsolinerAlgorithm):
             parts = geom.asMultiPolyline() if geom.isMultipart() else [geom.asPolyline()]
             for part in parts:
                 if len(part) >= 2 and part[0] != part[-1]:
-                    lines.append([(pt.x(), pt.y()) for pt in part])
-        if not lines:
-            raise QgsProcessingException(_tr("Нужны незамкнутые линии ненулевой длины."))
-        return lines, crs
+                    yield [(pt.x(), pt.y()) for pt in part]
+
+    def _records(self, p, ctx, crs, rows):
+        fields = QgsFields()
+        types = {"ref_id": QVariant.Int, "horizons": QVariant.Int, "cover_pct": QVariant.String}
+        for name in self.FIELD_LABELS:
+            fields.append(QgsField(name, types.get(name, QVariant.Double)))
+        sink, dest = self.parameterAsSink(p, "OUTPUT", ctx, fields, QgsWkbTypes.Type.LineString, crs)
+        if sink is None:
+            raise QgsProcessingException(self.invalidSinkError(p, "OUTPUT"))
+        for line, attrs in rows:
+            feature = QgsFeature(fields)
+            feature.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(*xy) for xy in line]))
+            feature.setAttributes(attrs)
+            if not sink.addFeature(feature):
+                raise QgsProcessingException(sink.lastError())
+        _set_output_name(ctx, dest, self.parameterDefinition("OUTPUT").description())
+        return {"OUTPUT": dest}
 
     def _progress(self, feedback, percent):
         if feedback.isCanceled():
@@ -27441,14 +27460,14 @@ class _LineamentTool(IsolinerAlgorithm):
         z[~np.isfinite(z)] = np.nan
         return z*(band.GetScale() or 1) + (band.GetOffset() or 0), gt, layer.crs()
 
-    def _save_grid(self, p, ctx, grid, gt, crs):
-        path = self.parameterAsOutputLayer(p, "GRID", ctx)
+    def _save_grid(self, p, ctx, grid, gt, crs, key="GRID"):
+        path = self.parameterAsOutputLayer(p, key, ctx)
         _topo_write_raster(path, np.where(np.isfinite(grid), grid, -9999),
                            gt, crs.toWkt(), gdal.GDT_Float32, -9999)
-        _set_output_name(ctx, path, self.parameterDefinition("GRID").description())
-        return {"GRID": path}
+        _set_output_name(ctx, path, self.parameterDefinition(key).description())
+        return {key: path}
 
-    def _save_shapes(self, p, ctx, crs, data, points=False):
+    def _save_shapes(self, p, ctx, crs, data, points=False, key="OUTPUT"):
         if not data:
             raise QgsProcessingException(_tr("Линий не найдено. Уменьшите порог или длину."))
         fields = QgsFields()
@@ -27458,9 +27477,9 @@ class _LineamentTool(IsolinerAlgorithm):
             for name in ("az_deg", "len_m", "tort"):
                 fields.append(QgsField(name, QVariant.Double))
         kind = QgsWkbTypes.Type.Point if points else QgsWkbTypes.Type.LineString
-        sink, dest = self.parameterAsSink(p, "OUTPUT", ctx, fields, kind, crs)
+        sink, dest = self.parameterAsSink(p, key, ctx, fields, kind, crs)
         if sink is None:
-            raise QgsProcessingException(self.invalidSinkError(p, "OUTPUT"))
+            raise QgsProcessingException(self.invalidSinkError(p, key))
         for item in data:
             feature = QgsFeature(fields)
             if points:
@@ -27473,8 +27492,8 @@ class _LineamentTool(IsolinerAlgorithm):
                 feature.setAttributes([_lin.bearing(item), geom.length(), geom.length()/chord])
             if not sink.addFeature(feature):
                 raise QgsProcessingException(sink.lastError())
-        _set_output_name(ctx, dest, self.parameterDefinition("OUTPUT").description())
-        return {"OUTPUT": dest}
+        _set_output_name(ctx, dest, self.parameterDefinition(key).description())
+        return {key: dest}
 
 
 class LineamentShadeAlgorithm(_LineamentTool):
@@ -27507,7 +27526,7 @@ class LineamentShadeAlgorithm(_LineamentTool):
 
 
 class LineamentExtractAlgorithm(_LineamentTool):
-    HELP = "По локальным максимумам градиента находит прямые участки уступов. Чем выше процентиль, тем меньше слабых границ. Линии требуют геологической проверки. Для начала возьмите поверхность из 10.07. Длина задаётся в ячейках. Сглаживание уменьшает шум, но может скрыть слабые уступы. Участки рядом с пропусками исключаются."
+    HELP = "По локальным максимумам градиента находит прямые участки уступов. Чем выше процентиль, тем меньше слабых границ. Линии требуют геологической проверки. Для начала возьмите поверхность из 10.10. Длина задаётся в ячейках. Сглаживание уменьшает шум, но может скрыть слабые уступы. Участки рядом с пропусками исключаются."
 
     def name(self): return "lineament_extract"
     def displayName(self): return _tr("10.02 Автоматическое выделение линеаментов")
@@ -27613,8 +27632,15 @@ class LineamentNodesAlgorithm(LineamentDensityAlgorithm):
             optional=True, createByDefault=True))
 
     def _process(self, p, context, feedback):
-        from qgis.core import QgsSpatialIndex
         lines, crs = self._read(p, context, feedback)
+        nodes = self._nodes(lines, feedback)
+        result = self._map(p, context, feedback, lines, crs, nodes)
+        if nodes and p.get("OUTPUT"):
+            result.update(self._save_shapes(p, context, crs, nodes, True))
+        return result
+
+    def _nodes(self, lines, feedback):
+        from qgis.core import QgsSpatialIndex
         index = QgsSpatialIndex()
         geometries = []
         nodes = {}
@@ -27634,25 +27660,168 @@ class LineamentNodesAlgorithm(LineamentDensityAlgorithm):
             feature = QgsFeature(i)
             feature.setGeometry(geom)
             index.addFeature(feature)
-        result = self._map(p, context, feedback, lines, crs, nodes)
-        if nodes and p.get("OUTPUT"):
-            result.update(self._save_shapes(p, context, crs, nodes, True))
-        return result
+        return nodes
+
+
+class LineamentRingsAlgorithm(_LineamentTool):
+    FIELD_LABELS = {"cx_m": "Центр X, м", "cy_m": "Центр Y, м", "radius_m": "Радиус, м",
+                    "arc_deg": "Угол дуги, градусы", "hit_pct": "Подтверждённые секторы, %"}
+    HELP = "По градиентам поверхности ищет центры и радиусы колец. Шаг радиуса равен размеру ячейки. Минимальная дуга задаётся в процентах окружности. Слой показывает наиболее длинную непрерывную дугу каждого кандидата. Колонки hit_pct и arc_deg дают долю всех подтверждённых секторов и угол показанной дуги. Проверьте результат на растре из 10.10."
+
+    def name(self): return "lineament_rings"
+    def displayName(self): return _tr("10.07 Выделение кольцевых структур")
+
+    def initAlgorithm(self, config=None):
+        self._raster()
+        self._number("MIN_RADIUS", "Минимальный радиус, м", 200, .001, 1e8)
+        self._number("MAX_RADIUS", "Максимальный радиус, м", 800, .001, 1e8)
+        self._number("SUPPORT", "Минимальная дуга, % окружности", 50, 20, 100)
+        self._output("Кольца и дуги")
+
+    def _process(self, p, context, feedback):
+        z, gt, crs = self._surface(p, context)
+        cell = gt[1]
+        if not math.isclose(cell, -gt[5], rel_tol=1e-5):
+            raise QgsProcessingException(_tr("Для поиска нужны квадратные ячейки."))
+        low = max(6, math.ceil(self.parameterAsDouble(p, "MIN_RADIUS", context)/cell))
+        high = math.floor(self.parameterAsDouble(p, "MAX_RADIUS", context)/cell)
+        if low > high:
+            raise QgsProcessingException(_tr("Задайте диапазон радиусов от шести ячеек с шагом в ячейку."))
+        items = _lin.rings(z, low, high, self.parameterAsDouble(p, "SUPPORT", context),
+                           lambda v: self._progress(feedback, v))
+        if not items:
+            raise QgsProcessingException(_tr("Кольца и дуги не найдены. Проверьте радиусы и порог дуги."))
+        rows = []
+        for x,y,r,start,span,hits in items:
+            cx,cy = _topo_cell_xy(gt, y, x)
+            radius = cell*r
+            angles = np.radians(np.linspace(start, start+span, max(36, math.ceil(r*math.radians(span)))+1))
+            points = [(cx+radius*math.cos(t), cy-radius*math.sin(t)) for t in angles]
+            if span == 360:
+                points[-1] = points[0]
+            rows.append((points, [float(cx),float(cy),radius,float(span),float(hits)]))
+        return self._records(p, context, crs, rows)
+
+
+class LineamentCompareAlgorithm(_LineamentTool):
+    FIELD_LABELS = {"ref_id": "Номер опорной линии", "horizons": "Число горизонтов",
+                    "common_pct": "Общая доля длины, %", "cover_pct": "Покрытие по слоям, %"}
+    HELP = "Сравнивает открытые линии опорной сети с сетями других горизонтов в той же проекции. Для каждого слоя считает долю длины опорной линии в коридорах линий близкого азимута. Поле cover_pct следует порядку выбранных слоёв. Число горизонтов включает опорный и слои выше порога. Общая доля показывает совпадение сразу на всех слоях, включая слабые. Азимут измеряется по хорде."
+
+    def name(self): return "lineament_compare"
+    def displayName(self): return _tr("10.08 Сопоставление сетей разных горизонтов")
+
+    def initAlgorithm(self, config=None):
+        self._lines()
+        self.addParameter(QgsProcessingParameterMultipleLayers(
+            "OTHERS", _tr("Сети других горизонтов"), QgsProcessing.SourceType.TypeVectorLine))
+        self._number("DISTANCE", "Полуширина коридора, м", 50, .001, 1e7)
+        self._number("ANGLE", "Допуск азимута, градусы", 10, 0, 90)
+        self._number("COVER", "Минимальная доля совпадения, %", 60, .01, 100)
+        self._output("Согласованность горизонтов")
+
+    def _process(self, p, context, feedback):
+        from qgis.core import QgsSpatialIndex
+        lines, crs = self._read(p, context, feedback)
+        distance = self.parameterAsDouble(p, "DISTANCE", context)
+        angle = self.parameterAsDouble(p, "ANGLE", context)
+        threshold = self.parameterAsDouble(p, "COVER", context)
+        layers = self.parameterAsLayerList(p, "OTHERS", context)
+        reference = self.parameterAsVectorLayer(p, "INPUT", context)
+        used = {reference.source()} if reference else set()
+        networks = []
+        for layer in layers:
+            if layer.crs() != crs or layer.source() in used:
+                raise QgsProcessingException(_tr("Выберите разные сети в одной системе координат."))
+            used.add(layer.source())
+            index = QgsSpatialIndex()
+            parts = []
+            for line in self._parts(layer, feedback):
+                geom = QgsGeometry.fromPolylineXY([QgsPointXY(*xy) for xy in line])
+                feature = QgsFeature(len(parts))
+                feature.setGeometry(geom)
+                index.addFeature(feature)
+                parts.append((_lin.bearing(line), geom))
+            networks.append((index, parts))
+            feedback.pushInfo(layer.name())
+        if not networks:
+            raise QgsProcessingException(_tr("Выберите хотя бы один другой горизонт."))
+        rows = []
+        for i,line in enumerate(lines):
+            self._progress(feedback, 100*i/len(lines))
+            base = QgsGeometry.fromPolylineXY([QgsPointXY(*xy) for xy in line])
+            box = base.boundingBox()
+            box.grow(distance)
+            bearing = _lin.bearing(line)
+            common = base
+            fractions = []
+            for index, parts in networks:
+                masks = []
+                for j in index.intersects(box):
+                    other, geom = parts[j]
+                    delta = abs(other-bearing)
+                    if min(delta, 180-delta) <= angle:
+                        masks.append(geom.buffer(distance, 12))
+                if not masks:
+                    common = QgsGeometry()
+                    fractions.append(0.)
+                    continue
+                mask = QgsGeometry.unaryUnion(masks)
+                fractions.append(min(100.,100*base.intersection(mask).length()/base.length()))
+                if not common.isEmpty():
+                    common = common.intersection(mask)
+            count = 1+sum(value+1e-8 >= threshold for value in fractions)
+            shared = 0. if common.isEmpty() else 100*common.length()/base.length()
+            rows.append((line, [i+1, count, min(100., shared), ", ".join("%.2f" % f for f in fractions)]))
+        return self._records(p, context, crs, rows)
+
+
+class LineamentAnomalyAlgorithm(LineamentNodesAlgorithm):
+    HELP = "Индекс от 0 до 100 для квадратов сети. Плотности линий и узлов делятся на свои максимумы. Разнообразие направлений равно единице минус длина среднего вектора удвоенных азимутов с весами по длине. Три показателя усредняются с заданными весами. Нулевой вес исключает показатель. Сравнивайте ячейки в пределах одного расчёта. Индекс не даёт вероятность месторождения."
+
+    def name(self): return "lineament_anomaly"
+    def displayName(self): return _tr("10.09 Комплексная карта структурных аномалий")
+
+    def initAlgorithm(self, config=None):
+        self._lines()
+        self._number("CELL", "Сторона квадрата, м", 250, .001, 1e7)
+        self._number("LENGTH_W", "Вес плотности линий", 1, 0, 100)
+        self._number("NODE_W", "Вес плотности узлов", 1, 0, 100)
+        self._number("DIRECTION_W", "Вес разнообразия направлений", 1, 0, 100)
+        self._grid("Индекс структурных аномалий")
+
+    def _process(self, p, context, feedback):
+        weights = [self.parameterAsDouble(p,key,context) for key in ("LENGTH_W","NODE_W","DIRECTION_W")]
+        if not sum(weights):
+            raise QgsProcessingException(_tr("Задайте хотя бы один положительный вес."))
+        lines, crs = self._read(p,context,feedback)
+        nodes = self._nodes(lines, feedback) if weights[1] else {}
+        try:
+            grid, gt = _lin.anomaly(lines, nodes, self.parameterAsDouble(p,"CELL",context),
+                                    weights, lambda v: self._progress(feedback,v))
+        except OverflowError:
+            raise QgsProcessingException(_tr("Слишком много ячеек. Увеличьте сторону квадрата."))
+        return self._save_grid(p,context,grid,gt,crs)
 
 
 class LineamentDemoAlgorithm(_LineamentTool):
     FIELD_LABELS = {"az_deg": "Азимут оси, градусы", "len_m": "Длина линии, м",
                     "tort": "Извилистость линии"}
-    HELP = "Учебная поверхность 4 × 3 км, ячейка 10 м, три уступа на складчатом фоне с шумом. Эталон даёт три узла. Подайте растр в 10.02, затем линии в 10.03 и сравните с эталоном. При одинаковом начальном числе шум повторяется. Нулевое стандартное отклонение отключает шум. Координаты условные, проекция UTM 40N."
+    HELP = "Учебная поверхность 4 × 3 км, ячейка 10 м, три уступа на складчатом фоне с шумом. Эталон даёт три узла. Подайте растр в 10.02, затем линии в 10.03 и сравните с эталоном. При одинаковом начальном числе шум повторяется. Нулевое стандартное отклонение отключает шум. Дополнительно создаются растр с кольцом 600 м и дугой 450 м для 10.07 и две сети для 10.08. Сравните эталон с обеими сетями. Ожидается 3, 2 и 1 горизонт. Для 10.09 используйте эталон и шаг 250 м. Координаты условные, проекция UTM 40N."
 
     def name(self): return "lineament_demo"
-    def displayName(self): return _tr("10.07 Пример линеаментного анализа (демо)")
+    def displayName(self): return _tr("10.10 Пример линеаментного анализа (демо)")
 
     def initAlgorithm(self, config=None):
         self._number("SEED", "Начальное число генератора", 42, 0, 2147483647, True)
         self._number("NOISE", "Стандартное отклонение шума, м", .35, 0, 100)
         self._grid("Учебная поверхность с уступами")
         self._output("Эталонные линеаменты")
+        self.addParameter(QgsProcessingParameterRasterDestination(
+            "RING_GRID", _tr("Поверхность с кольцом и дугой"), optional=True, createByDefault=True))
+        for key, title in (("H2", _tr("Сеть второго горизонта")), ("H3", _tr("Сеть третьего горизонта"))):
+            self.addParameter(QgsProcessingParameterFeatureSink(
+                key, title, QgsProcessing.SourceType.TypeVectorLine, optional=True, createByDefault=True))
 
     def _process(self, p, context, feedback):
         crs = QgsCoordinateReferenceSystem("EPSG:32640")
@@ -27662,6 +27831,14 @@ class LineamentDemoAlgorithm(_LineamentTool):
         lines = [[(500000+x, 6600000+y) for x,y in line] for line in truth]
         result = self._save_grid(p, context, z, gt, crs)
         result.update(self._save_shapes(p, context, crs, lines))
+        if p.get("RING_GRID"):
+            surface = _lin.ring_demo(self.parameterAsInt(p, "SEED", context),
+                                     self.parameterAsDouble(p, "NOISE", context))
+            result.update(self._save_grid(p, context, surface, gt, crs, "RING_GRID"))
+        for key, shifts in (("H2", (25, -30, 180)), ("H3", (-20, 200, -175))):
+            if p.get(key):
+                shifted = [[(x,y+delta) for x,y in line] for line,delta in zip(lines,shifts)]
+                result.update(self._save_shapes(p, context, crs, shifted, key=key))
         return result
 
 
@@ -27751,5 +27928,8 @@ ALGORITHMS = [
     LineamentRoseAlgorithm,
     LineamentDensityAlgorithm,
     LineamentNodesAlgorithm,
+    LineamentRingsAlgorithm,
+    LineamentCompareAlgorithm,
+    LineamentAnomalyAlgorithm,
     LineamentDemoAlgorithm,
 ]

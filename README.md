@@ -339,6 +339,7 @@ same license as QGIS itself. Full text in the `LICENSE` file.
 Full list — in [CHANGELOG.md](CHANGELOG.md); `metadata.txt` of the plugin keeps
 the last ten versions. The user manual (PDF) is
 
+- **5.13.65** — Group 10 adds circle and arc detection, cross-horizon comparison and a structural anomaly map. Demo 10.10 includes a separate ring surface and three networks.
 - **5.13.64** — Lineament analysis (10.01-10.07). Hillshade, extraction, merging, orientation roses, density and intersections. The demo includes three reference scarps.
 - **5.13.63** — 3.01 clips probability lines and bands to the polygon mask and saves them alongside the rasters when clipping to the borehole hull.
 - **5.13.61** — 2.01 Download DEM gets a fourth source, GEM-15 by Google Research with a 15 m cell (no coverage of Russia).

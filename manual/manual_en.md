@@ -169,9 +169,12 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `10.04` Lineament orientation rose
 - `10.05` Lineament density
 - `10.06` Intersection nodes and density
-- `10.07` Lineament analysis example (demo)
+- `10.07` Ring structure detection
+- `10.08` Compare networks across horizons
+- `10.09` Composite structural anomaly map
+- `10.10` Lineament analysis example (demo)
 
-_Tools in total: 86_
+_Tools in total: 89_
 <!-- /TREE -->
 
 # Quick start
@@ -4480,7 +4483,7 @@ The plugin is distributed under the GNU GPL v2 or later (GPL-2.0-or-later) - the
 
 # 10. Lineament analysis
 
-Start with 10.07. Run 10.02 on the synthetic surface. Set the maximum gap in 10.03 to 250 m. The eight fragments form three traces with three intersections. Gold shows the reference, teal the interpretation and red the nodes. Check candidates against independent geological evidence.
+Start with 10.10. Run 10.02 on the synthetic surface. Set the maximum gap in 10.03 to 250 m. The eight fragments form three traces with three intersections. Gold shows the reference, teal the interpretation and red the nodes. Check candidates against independent geological evidence.
 
 ## 10.01 Multi-azimuth hillshade
 
@@ -4488,7 +4491,7 @@ Eight hillshade bands clockwise from grid north in 45° steps. Sun elevation 45�
 
 ## 10.02 Automatic lineament extraction
 
-Traces straight scarp segments at local gradient maxima. Higher percentiles suppress weaker edges. Check candidates against geological evidence. Start with the surface from 10.07.
+Traces straight scarp segments at local gradient maxima. Higher percentiles suppress weaker edges. Check candidates against geological evidence. Start with the surface from 10.10.
 
 ## 10.03 Merge and filter lineaments
 
@@ -4506,6 +4509,20 @@ Total length within each square in kilometres per square kilometre. Grid starts 
 
 Counts point intersections between lines including touching ends. Shared nodes count once. Overlapping segments are skipped. With no intersections only a zero raster is returned.
 
-## 10.07 Lineament analysis example (demo)
+## 10.07 Ring structure detection
 
-Synthetic 4 × 3 km surface with 10 m cells, three scarps, a fold and noise. The reference has three nodes. Run 10.02 on the raster, then 10.03 on the lines and compare with the reference.
+Finds ring centres and radii from surface gradients in one-cell radius steps. Minimum arc is a percentage of the circumference. Each candidate shows its longest continuous arc. Fields hit_pct and arc_deg give the share of all supported sectors and the displayed angle. Test on the raster from 10.10.
+
+## 10.08 Compare networks across horizons
+
+Compares open reference lines to networks in the same CRS. For each layer the tool measures the percentage of each reference line covered by buffered lines of similar chord bearing. Field cover_pct follows input order. Horizon count includes the reference and layers meeting the threshold. Common coverage measures simultaneous overlap across every layer.
+
+## 10.09 Composite structural anomaly map
+
+Index from 0 to 100 per square. Line and node densities are divided by their respective maxima. Directional diversity is one minus the magnitude of the length-weighted mean vector of doubled bearings. The index is a weighted mean of these three factors. Zero disables a factor. Compare cells within one run. This index does not predict deposit probability.
+
+## 10.10 Lineament analysis example (demo)
+
+Synthetic 4 × 3 km surface with 10 m cells, three scarps, a fold and noise. The reference has three nodes. Run 10.02 and 10.03. A fixed seed repeats the noise. Zero noise disables it. Extra outputs include a 600 m ring and a 450 m arc for 10.07 plus two networks for 10.08. Compare the reference with both networks to get 3, 2 and 1 horizons. Run 10.09 on the reference with 250 m cells. Synthetic coordinates in UTM 40N.
+
+Demo check. With seed 42 the detected radii are 599.7 and 448.5 m. Use the reference layer and both extra networks in 10.08 with a 50 m corridor half-width, 10 degrees tolerance and 60 percent minimum coverage. The reference network gives a peak index of 80 at a cell size of 250 m and equal weights.

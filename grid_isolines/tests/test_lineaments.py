@@ -30,3 +30,26 @@ def test_square_conservation_and_axis():
     assert np.isclose(grid.sum()*.25**2, 1+np.sqrt(2))
     assert lin.bearing(lines[1]) == lin.bearing(lines[1][::-1]) == 0
     assert len(list(lin.merge(lines, 1000, 5, 100, float))) == 2
+
+
+def test_rings_and_arc():
+    found = lin.rings(lin.ring_demo(42, .35), 20, 80, 50, float)
+    assert len(found) == 2
+    circle, arc = sorted(found, key=lambda a: a[0])
+    assert np.allclose(circle[:3], (104.5,139.5,60), atol=.5)
+    assert circle[4] == 360
+    assert np.allclose(arc[:3], (289.5,169.5,45), atol=.5)
+    assert 195 <= arc[4] <= 230
+    fixed = lin.rings(lin.ring_demo(42, .35), 60, 60, 50, float)
+    assert len(fixed) == 1 and fixed[0][2] == 60
+    assert not lin.rings(np.zeros((40,60)), 6, 12, 50, float)
+
+
+def test_anomaly_weights_and_direction_reversal():
+    lines = [[(0,0),(100,0)], [(50,-50),(50,50)]]
+    for weights in [(1,0,0), (0,1,0), (0,0,1), (1,1,1)]:
+        values, _ = lin.anomaly(lines, [(50,0)], 200, weights, float)
+        assert np.isclose(values[0,0], 100)
+    parallel = [lines[0],lines[0][::-1]]
+    values, _ = lin.anomaly(parallel, [], 200, (0,0,1), float)
+    assert values[0,0] == 0

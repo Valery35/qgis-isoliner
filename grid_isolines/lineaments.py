@@ -162,7 +162,7 @@ def merge(lines, gap, angle, offset, check):
             yield line
 
 
-def density(lines, nodes, cell, check):
+def density(lines, nodes, cell, check, directions=False):
     """Split every segment at grid boundaries. Count each subsegment exactly once."""
     xmin = min(x for line in lines for x,y in line)
     ymax = max(y for line in lines for x,y in line)
@@ -173,6 +173,12 @@ def density(lines, nodes, cell, check):
     if nx*ny > 16000000:
         raise OverflowError
     grid = np.zeros((ny,nx), dtype=float)
+
+    if directions:
+        vector = np.zeros_like(grid, dtype=complex)
+
+    if directions:
+        vector = np.zeros_like(grid, dtype=complex)
 
     def index(x, y):
         return min(ny-1, max(0, int((ymax-y)/cell))), min(nx-1, max(0, int((x-xmin)/cell)))
@@ -193,7 +199,17 @@ def density(lines, nodes, cell, check):
                 cuts.sort()
                 for a,b in zip(cuts,cuts[1:]):
                     t = (a+b)/2
-                    grid[index(x+t*dx,y+t*dy)] += (b-a)*math.hypot(dx,dy)/1000
+                    pos = index(x+t*dx,y+t*dy)
+                    km = (b-a)*math.hypot(dx,dy)/1000
+                    grid[pos] += km
+                    if directions and km:
+                        vector[pos] += km*(complex(dx,dy)/math.hypot(dx,dy))**2
+    if directions:
+        spread = np.zeros_like(grid)
+        valid = grid > 0
+        spread[valid] = 1 - abs(vector[valid])/grid[valid]
+        spread[spread < 1e-10] = 0
+        return grid/(cell/1000)**2, (xmin,cell,0,ymax,0,-cell), spread
     return grid/(cell/1000)**2, (xmin,cell,0,ymax,0,-cell)
 
 def rose(lines, bins, tr):
@@ -233,3 +249,122 @@ def rose(lines, bins, tr):
         html.append(f'<tr><td>{i*step:.2f}°</td><td>{count}</td><td>{lengths[i]:.2f}</td></tr>')
     html.append('</table>')
     return ''.join(html)
+
+
+def ring_demo(seed, noise):
+    """Separate raster so the original three-scarp benchmark remains reproducible."""
+    row, col = np.indices((300, 400))
+    x, y = 10*col + 5, 2995 - 10*row
+    z = 200 + .004*x + 1.8*np.sin(y/380)
+    for cx, cy, radius, span in [(1050, 1600, 600, 360), (2900, 1300, 450, 225)]:
+        distance = np.hypot(x-cx, y-cy)
+        mask = 1
+        if span < 360:
+            angle = np.degrees(np.arctan2(y-cy, x-cx))
+            mask = np.clip((span/2 - np.abs(angle))/9, 0, 1)
+        z += 8*(1-np.tanh((distance-radius)/15))*mask
+    return z + np.random.default_rng(seed).normal(0, noise, z.shape)
+
+
+def rings(z, low, high, support, check):
+    """Gradient-directed circle voting followed by independent angular support checks."""
+    gx, gy = gradients(z, 1, 1, 2)
+    mag = np.hypot(gx, gy)
+    valid = np.isfinite(mag)
+    if not valid.any():
+        return []
+    cutoff = np.percentile(mag[valid], 94)
+    edge = valid & (mag >= cutoff) & (mag > 0)
+    # Thin along the dominant normal. A constant slope has no interior maximum.
+    for axis, dominant in [(0, abs(gy) > abs(gx)), (1, abs(gx) >= abs(gy))]:
+        edge &= ~dominant | ((mag > np.roll(mag, 1, axis)) & (mag >= np.roll(mag, -1, axis)))
+    y,x = np.nonzero(edge)
+    if len(x) < 6:
+        return []
+    ux, uy = gx[y,x]/mag[y,x], gy[y,x]/mag[y,x]
+    height,width = z.shape
+    high = min(high, int(math.hypot(width, height)))
+    peaks = []
+    for radius in range(low, high+1):
+        check(75*(radius-low)/(high-low+1))
+        votes = np.zeros(z.shape, dtype=np.int32)
+        for sign in (-1,1):
+            cx = np.rint(x + sign*radius*ux).astype(int)
+            cy = np.rint(y + sign*radius*uy).astype(int)
+            inside = (cx>=0) & (cx<width) & (cy>=0) & (cy<height)
+            np.add.at(votes, (cy[inside],cx[inside]), 1)
+        for axis in (0,1):
+            pad = [(0,0),(0,0)]
+            pad[axis] = (2,2)
+            padded = np.pad(votes, pad)
+            window = np.zeros_like(votes)
+            for k in range(5):
+                window += padded[k:k+height, :] if axis == 0 else padded[:, k:k+width]
+            votes = window
+        rows,cols = np.nonzero(votes >= max(6, radius*.28))
+        if not len(rows):
+            continue
+        taken = set()
+        for i in np.argsort(-votes[rows,cols]):
+            a,b = int(cols[i]),int(rows[i])
+            if (a,b) in taken:
+                continue
+            peaks.append((votes[b,a]/radius, a,b,radius))
+            taken.update((a+j,b+k) for j in range(-3,4) for k in range(-3,4))
+    result = []
+    for i,(_,a,b,r) in enumerate(sorted(peaks, reverse=True)):
+        if i % 64 == 0:
+            check(75+25*i/len(peaks))
+        if any(math.hypot(a-c,b-d)<7 and abs(r-rad)<6 for c,d,rad,*_ in result):
+            continue
+        pad = r + 6
+        left, top = max(0,a-pad), max(0,b-pad)
+        yy,xx = np.nonzero(edge[top:b+pad+1,left:a+pad+1])
+        x,y = xx+left, yy+top
+        ux,uy = gx[y,x]/mag[y,x], gy[y,x]/mag[y,x]
+        # Refine the estimate on nearby aligned edge pixels in local coordinates.
+        for _ in range(2):
+            dx,dy = x-a,y-b
+            dist = np.hypot(dx,dy)
+            keep = (abs(dist-r)<=3) & (abs(dx*ux+dy*uy) > .94*dist)
+            if keep.sum()<6:
+                break
+            u,v = dx[keep],dy[keep]
+            mat = np.column_stack((2*u,2*v,np.ones(len(u))))
+            da,db,c = np.linalg.lstsq(mat,u*u+v*v,rcond=None)[0]
+            a,b,r = a+da,b+db,math.sqrt(max(0,c+da*da+db*db))
+        # A vote represents a one-cell radius interval. Bound the subpixel fit
+        # to the requested limits, including a search for a single radius.
+        if not (low-.5 <= r <= high+.5 and 0<=a<width and 0<=b<height):
+            continue
+        r = min(high, max(low, r))
+        if any(math.hypot(a-c,b-d)<7 and abs(r-rad)<6 for c,d,rad,*_ in result):
+            continue
+        dx,dy = x-a,y-b
+        dist = np.hypot(dx,dy)
+        keep = (abs(dist-r)<=2) & (abs(dx*ux+dy*uy) > .94*dist)
+        bins = max(24, min(180, int(math.pi*r)))
+        hits = np.histogram(np.arctan2(dy[keep],dx[keep]) % (2*math.pi),
+                            bins, (0,2*math.pi))[0] > 0
+        # Bridge isolated missing samples, then retain the longest supported arc.
+        filled = hits | (np.roll(hits,1) & np.roll(hits,-1))
+        gaps = np.flatnonzero(~filled)
+        start,span = 0,bins
+        if len(gaps):
+            runs = np.diff(np.r_[gaps,gaps[0]+bins])-1
+            start,span = gaps[np.argmax(runs)]+1, int(max(runs))
+        if span*100/bins >= support:
+            result.append((a,b,r,360*start/bins,360*span/bins,100*hits.mean()))
+    return result
+
+
+def anomaly(lines, nodes, cell, weights, check):
+    """Relative densities plus length-weighted axial dispersion in the same cells."""
+    lengths, gt, diversity = density(lines, None, cell, check, directions=True)
+    counts, _ = density(lines, nodes, cell, check)
+    value = np.zeros_like(lengths)
+    for layer, weight in zip((lengths, counts, diversity), weights):
+        peak = 1 if layer is diversity else layer.max()
+        if peak > 0:
+            value += weight*layer/peak
+    return 100*value/sum(weights), gt
