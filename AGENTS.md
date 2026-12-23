@@ -68,6 +68,7 @@ QSFCGAL). Основной модуль остаётся 2D/2.5D: гриды, и
 | Файл | Роль |
 |---|---|
 | `__init__.py` | classFactory, точка входа |
+| `trace_analysis.py` | Раздел 10. Модели направлений, круговые секущие, ветви сети и профили уступов. Проверка в отдельном профиле QGIS через scripts/check_mask.py |
 | `trace.py` | журнал работы (isoliner.log): session/step/data/warn/fail, без зависимостей от QGIS. Порт из Геоконструктора |
 | `plugin.py` | оболочка плагина, регистрация провайдера в Processing |
 | `provider.py` | QgsProcessingProvider; `i18n.init_from_qgis()` до регистрации, затем обходит `ALGORITHMS` |

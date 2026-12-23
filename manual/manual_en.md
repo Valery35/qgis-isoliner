@@ -4504,11 +4504,15 @@ Traces straight scarp segments at local gradient maxima. Higher percentiles supp
 Choose output files for local roses and elongation lines in 10.04. Each rose is scaled to its own peak. Compare density gradients, orientation and orthogonal patterns in 10.09. Candidate block boundaries require independent verification.
 Request the second trace output to process another date or band separately. CSV reports count, length, direction and elongation after masking and before persistence filtering.
 
+At 100% the tracing threshold stays unchanged. Try 60% to follow a weaker segment from a strong seed. A weak response alone cannot start a line. Check the extracted traces against the road mask.
+
 
 ## 10.03 Merge and filter lineaments
 
 Joins facing ends of similar bearing. The length includes bridges. Verify them against the surface. Compare gaps of 100 and 250 m on the demo.
 Chains retain at least three input fragments with a shared zone_id. The total_m length excludes gaps.
+
+Choose the diagnostic layer and set the endpoint tolerance independently of the merge distance. The issue field flags near misses (gap), short overshoots, duplicates and overlaps. Review each pair before editing. The diagnostic tolerance does not change the merge parameters.
 
 
 ## 10.04 Lineament orientation rose
@@ -4516,17 +4520,23 @@ Chains retain at least three input fragments with a shared zone_id. The total_m 
 Two roses by count and length. Chord bearings of open parts are measured clockwise from grid north modulo 180°. Opposite sectors mirror each other.
 The largest axial turn (0–90°) uses four adjacent cells. Weak axes and isolated cells are omitted.
 
+Each line carries one vote in the orientation layer. An axial von Mises mixture treats 1° and 179° as close directions. BIC selects the number of sets up to the specified limit. Read axis_deg and spread_deg in degrees. The fields share_pct and prob_pct give the set share and membership probability in percent. Compare the result with the length-weighted rose.
+
 
 ## 10.05 Lineament density
 
 Total length within each square in kilometres per square kilometre. Grid starts at the top left of the line extent. Edge cells use their full area.
 Class limits are −1, 0, 1, 2 and 3 standard deviations from the valid cell mean. Constant fields get class 2. Impact is the share of length removed after area and direction filtering. Empty windows are NoData.
 
+Use a positive radius for the Mauldon method. Supply the survey polygon if available. The input line extent is the default boundary. For a full circle of radius r, count crossings n and interior endpoints m. Intensity is n/(4r), trace density is m/(2πr²) and estimated length is πrn/(2m). Layer names indicate output units. Mean length is undefined when m = 0. Circles extending outside the survey or touching excluded areas or removed segments receive NoData.
+
 
 ## 10.06 Intersection nodes and density
 
 Counts point intersections between lines including touching ends. Shared nodes count once. Overlapping segments are skipped. With no intersections only a zero raster is returned.
-The optional layer labels ends I, two arms V, three Y, four X and higher degrees M. conn_br is the network mean connected ends per branch (0–2). Clipping and masks also introduce endpoints.
+The optional layer labels ends I, two arms V, three Y, four X and higher degrees M.
+
+The kind field marks clipped ends with E. The cut_by field identifies infrastructure (mask), excluded polygons (area) and the supplied boundary (border). Supply the original network with its masks. Previously clipped geometry loses this information. Branches I-I, I-C and C-C have zero, one and two connected ends. Only branches with known ends enter conn_br. The unknown_pc field reports the percentage of branches with uncertain continuation. The comp_pct field gives the component share of network length. A map crossing alone cannot establish hydraulic connectivity.
 
 
 ## 10.07 Ring structure detection
@@ -4540,11 +4550,15 @@ Counts describe concentric (within one pixel), nested and intersecting circles. 
 Compares open reference lines to networks in the same CRS. For each layer the tool measures the percentage of each reference line covered by buffered lines of similar chord bearing. Field cover_pct follows input order. Horizon count includes the reference and layers meeting the threshold. Common coverage measures simultaneous overlap across every layer.
 Magnetic and gravity fields must share the reference CRS. Samples at up to one pixel spacing are averaged along each trace. Fields ending in _n count valid samples.
 
+Choose a DEM and request transverse profiles. One network is enough. Straight lines fitted to the outer quarters give the offset at the centre. Width spans 10% to 90% of the transition. Check downslope azimuth down_deg, fit error rmse_m and height deviation height_sd. Missing samples and ambiguous transitions reduce the accepted count valid_n relative to total_n. Inspect embankments and road cuts.
+
 
 ## 10.09 Composite structural anomaly map
 
 Index from 0 to 100 per square. Line and node densities are divided by their respective maxima. Directional diversity is one minus the magnitude of the length-weighted mean vector of doubled bearings. The index is a weighted mean of these three factors. Zero disables a factor. Compare cells within one run. This index does not predict deposit probability.
 Rank 1–6 uses index thresholds of −1, 0, 1, 2 and 3 standard deviations from the mean. Stability equals 100 minus the absolute difference between two aligned index maps. Two low indices can also agree. Geological interpretation requires independent validation.
+
+For a reproducibility map, supply networks and list the sources in order, starting with the reference. For example, DEM, SAR, SAR, DEM. Shared intervals in both SAR layers count once. The repeated DEM appears in support and adds no independent confirmation. The n_match field counts confirmations among n_src independent sources. The best_m field gives the greatest matching length in metres. Style lines by mean_pct. The anomaly index remains separate.
 
 
 ## 10.10 Lineament analysis example (demo)

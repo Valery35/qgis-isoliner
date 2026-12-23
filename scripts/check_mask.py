@@ -154,6 +154,105 @@ def check(folder):
     horizontal = next(ft for ft in records if ft["magnetic_n"]==9)
     assert horizontal["magnetic"]==5 and horizontal["gravity"]==5
     assert horizontal["horizons"]==2
+    def call(name, **params):
+        alg = registry.createAlgorithmById("isoliner:lineament_"+name)
+        fb = QgsProcessingFeedback()
+        outputs, ok = alg.run(params,ctx,fb)
+        assert ok, fb.textLog()
+        return outputs
+
+    def features(outputs,key):
+        return list(QgsProcessingUtils.mapLayerFromString(outputs[key],ctx).getFeatures())
+
+    masked = call("nodes", INPUT=layer(road), MASK=mask, CELL=100, GRID=temp,
+                  TOPOLOGY=temp, BRANCHES=temp)
+    ends = features(masked,"TOPOLOGY")
+    assert sorted(f["kind"] for f in ends)==["E","E","I","I"]
+    assert {round(f.geometry().asPoint().x()) for f in ends if f["cut_by"]=="mask"}=={450020,450080}
+    assert all(f["unknown_pc"]==100 for f in ends)
+    assert sum(f["len_m"] for f in features(masked,"BRANCHES"))==40
+    branches = features(call("nodes", INPUT=network, GRID=temp, BRANCHES=temp),"BRANCHES")
+    assert len(branches)==4 and all(f["branch"]=="I-C" and f["comp_pct"]==100 for f in branches)
+    area_nodes = call("nodes", INPUT=network, AREA_MASK=polygon, GRID=temp, TOPOLOGY=temp)
+    assert sum(f["cut_by"]=="area" for f in features(area_nodes,"TOPOLOGY"))==1
+    print("PASS E nodes at 20/80 m, branch length 40 m, four I-C branches and area boundary")
+
+    circle = call("density",INPUT=network,WINDOW=40,CELL=100,GRID=temp,
+                  P21=temp,P20=temp,N_CROSS=temp,N_END=temp,MEAN_TRACE=temp)
+    assert pixel(circle,"N_CROSS")==4 and pixel(circle,"N_END")==0
+    assert pixel(circle,"P21")==25 and pixel(circle,"P20")==0 and pixel(circle,"MEAN_TRACE")==-9999
+    for extra in [dict(MASK=mask),dict(AREA_MASK=polygon),dict(STUDY=polygon)]:
+        invalid = call("density",INPUT=network,WINDOW=40,CELL=100,GRID=temp,P21=temp,**extra)
+        assert pixel(invalid,"P21")==-9999
+    partial = layer(road,crossing,"450050 6420060,450050 6420080")
+    circle = call("density",INPUT=partial,WINDOW=40,CELL=100,GRID=temp,
+                  P21=temp,P20=temp,N_CROSS=temp,N_END=temp,MEAN_TRACE=temp)
+    assert pixel(circle,"N_END")==2 and np.isclose(pixel(circle,"MEAN_TRACE"),40*np.pi)
+    print("PASS Mauldon P21=25, P20=0, mean NoData, masked NoData, mean 40*pi")
+
+    duplicate = layer(road,road,"450101 6420050,450130 6420050","450070 6420040,450070 6420051")
+    flags = call("merge", INPUT=duplicate, CHECK_TOL=2, ISSUES=temp, OUTPUT=temp,GAP=0)
+    assert {"duplicate","gap","overshoot"} <= {f["issue"] for f in features(flags,"ISSUES")}
+    axes = layer(*([road,crossing]*6))
+    rose = call("rose",INPUT=axes,OUTPUT=folder+"/sets.html",FAMILIES=temp,BOOT=100)
+    assert {f["set_id"] for f in features(rose,"FAMILIES")}=={1,2}
+    source = layer("450000 6420050,450060 6420050")
+    other = layer("450040 6420050,450100 6420050")
+    test = call("anomaly",INPUT=network,GRID=temp,SOURCES=[source,other,layer(crossing)],
+                GROUPS="DEM, SAR, SAR, DEM",SRC_WIDTH=2,REPRO=temp)
+    data = features(test,"REPRO")
+    assert sorted((f["n_src"],f["n_match"],f["best_m"]) for f in data)==[(1,0,0),(1,1,100)]
+    print("PASS geometry diagnostics, two axial families, grouped source union")
+
+    dem_path = str(Path(folder)/"step.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(dem_path,120,120,1,gdal.GDT_Float32)
+    ds.SetProjection(QgsCoordinateReferenceSystem("EPSG:32640").toWkt())
+    ds.SetGeoTransform(gt_test)
+    ds.GetRasterBand(1).WriteArray(np.clip(x-55,0,10))
+    ds = None
+    profiles = call("compare",INPUT=layer("450600 6420000,450600 6420900"),
+                    OUTPUT=temp,DEM=dem_path,HALF_PROFILE=200,PROFILE_STEP=100,SCARPS=temp)
+    scarps = features(profiles,"SCARPS")
+    assert len(scarps)==9 and all(np.isclose(f["height_m"],10) and np.isclose(f["width_m"],80)
+                                 and np.isclose(f["down_deg"],270) for f in scarps)
+    print("PASS 9 profiles, 10 m high, 80 m transition, west-facing")
+
+    boundary = call("nodes", INPUT=layer(road), GRID=temp, EDGE_MASK=polygon, TOPOLOGY=temp)
+    assert sum(f["cut_by"]=="border" for f in features(boundary,"TOPOLOGY"))==1
+    # A two-arm join is not a new branch. A separate trace contributes 25 percent.
+    joined = layer("0 0,10 0","10 0,30 0","0 50,10 50")
+    graph = call("nodes",INPUT=joined,GRID=temp,BRANCHES=folder+"/branches.gpkg")
+    from osgeo import ogr
+    ds = ogr.Open(graph["BRANCHES"].split("|")[0])
+    out = [dict(f.items()) for f in ds.GetLayer(0)]
+    ds = None
+    assert sorted(f["comp_pct"] for f in out)==[25,75]
+    assert all(f["branch"]=="I-I" for f in out)
+    tee = layer("0 0,20 0","10 10,10 0","10 10,20 10","0 10,10 10")
+    graph = call("nodes",INPUT=tee,GRID=temp,BRANCHES=temp,TOPOLOGY=temp)
+    graph_rows = features(graph,"BRANCHES")
+    assert sorted(f["branch"] for f in graph_rows)==["C-C"]+["I-C"]*4
+    assert all(np.isclose(f["conn_br"],1.2) for f in features(graph,"TOPOLOGY"))
+    print("PASS survey boundary, degree-two join, GPKG components 25/75 and two Y junctions")
+
+    ramp = str(Path(folder)/"weak.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(ramp,120,120,1,gdal.GDT_Float32)
+    ds.SetProjection(QgsCoordinateReferenceSystem("EPSG:32640").toWkt())
+    ds.SetGeoTransform(gt_test)
+    band = ds.GetRasterBand(1)
+    heights = np.where(x>=60, np.where(y<50,10.,6.),0.)
+    heights[90:93,:]=-9999
+    band.SetNoDataValue(-9999)
+    band.WriteArray(heights)
+    band = ds = None
+    def traces(low):
+        result = call("extract",INPUT=ramp,WEAK_PCT=low,MIN_PIXELS=8,
+                      PERCENTILE=99.8,SMOOTH=0,OUTPUT=temp)
+        return [f.geometry().boundingBox() for f in features(result,"OUTPUT")]
+    strong,extended = traces(100),traces(50)
+    assert max(g.height() for g in extended)>max(g.height() for g in strong)
+    assert all(g.yMinimum()>6420070 or g.yMaximum()<6420100 for g in extended)
+    print("PASS continuation reaches weak pixels and stops at NoData")
     print("PASS geophysical sampling, 9 valid values, mean 5")
     print("PASS circle, direction, 75% coverage, NoData, cross, gradient, profiles and scales")
     with patch("grid_isolines.osm_overpass.run_query", return_value={"elements": []}) as osm:

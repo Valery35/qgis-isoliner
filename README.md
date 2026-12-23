@@ -339,6 +339,7 @@ same license as QGIS itself. Full text in the `LICENSE` file.
 Full list — in [CHANGELOG.md](CHANGELOG.md); `metadata.txt` of the plugin keeps
 the last ten versions. The user manual (PDF) is
 
+- **5.13.71** - Group 10 adds endpoint and overlap checks, weak trace continuation, orientation sets, circular scanlines, network branches, scarp profiles and reproducibility across sources.
 - **5.13.69** - Lineament analysis adds infrastructure and polygon masks, local roses, moving windows, density gradients and multiscale valley and ridge detection.
 - **5.13.68** — 10.02 and 10.07 accept cell sizes differing by up to 0.1%. Larger differences report both pixel dimensions. Raster georeferencing is preserved.
 - **5.13.67** — 10.10 now fits both demo surfaces and all three networks into a selected extent in a local metric CRS, preserving the aspect ratio.

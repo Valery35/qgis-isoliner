@@ -24,7 +24,7 @@ def profiles(z, pixel, passes, form):
     return (u*score, v*score)
 
 
-def pyramid(z, gt, form, levels, smooth, percentile, minimum, check):
+def pyramid(z, gt, form, levels, smooth, percentile, minimum, check, weak_pct=100):
     for level in range(levels):
         if level:
             rows, cols = (i//2 for i in z.shape)
@@ -33,7 +33,7 @@ def pyramid(z, gt, form, levels, smooth, percentile, minimum, check):
             z = z[:2*rows, :2*cols].reshape(rows,2,cols,2).mean(axis=(1,3))
         pixel = gt[1]*2**level
         fields = profiles(z, pixel, smooth, form) if form else lin.gradients(z, pixel, pixel, smooth)
-        paths = lin.extract(*fields, percentile, minimum, check, positive_only=bool(form))
+        paths = lin.extract(*fields, percentile, minimum, check, positive_only=bool(form), weak_pct=weak_pct)
         yield [[(gt[0]+(x+.5)*pixel, gt[3]+(y+.5)*gt[5]*2**level) for x,y in path] for path in paths]
 
 

@@ -40,7 +40,7 @@ def shade(east, south, azimuth):
     return np.clip(light / np.sqrt(2*(1 + east**2 + south**2)), 0, 1)
 
 
-def extract(east, south, percentile, minimum, check, positive_only=False):
+def extract(east, south, percentile, minimum, check, positive_only=False, weak_pct=100):
     """Thin gradient maxima and follow locally straight ridges in pixel space."""
     mag = np.hypot(east, south)
     valid = np.isfinite(mag)
@@ -49,15 +49,16 @@ def extract(east, south, percentile, minimum, check, positive_only=False):
     if not valid.any():
         return []
     cutoff = np.percentile(mag[valid], percentile)
+    low = cutoff*(weak_pct/100)
     # Quantize the gradient normal for non-maximum suppression.
     normal = np.rint(np.arctan2(south, east) * (4/math.pi)) % 4
     edges = np.zeros(mag.shape, bool)
     for k, shift in enumerate(((0, 1), (1, 1), (1, 0), (1, -1))):
         before = np.roll(mag, shift, (0, 1))
         after = np.roll(mag, tuple(-i for i in shift), (0, 1))
-        edges |= (normal == k) & (mag >= cutoff) & (mag > before) & (mag >= after)
+        edges |= (normal == k) & (mag > 0) & (mag >= low) & (mag > before) & (mag >= after)
     edges[[0, -1], :] = edges[:, [0, -1]] = False
-    rows, cols = np.nonzero(edges)
+    rows, cols = np.nonzero(edges & (mag >= cutoff))
     result = []
     for i, index in enumerate(np.argsort(-mag[rows, cols])):
         if i % 512 == 0:

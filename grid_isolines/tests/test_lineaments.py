@@ -89,3 +89,49 @@ def test_ring_families():
     counts,mean,step = metrics.ring_maps(rings,z,10,100)
     assert step==100 and np.isnan(counts[0,0]) and np.isnan(mean[0,1])
     assert counts[1,1]==300 and mean[1,1]==50
+
+spec = importlib.util.spec_from_file_location("trace_analysis", Path(__file__).parents[1]/"trace_analysis.py")
+analysis = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(analysis)
+
+
+def test_hysteresis_starts_strong_and_cannot_jump_nodata():
+    field = np.zeros((31,31))
+    field[2:10,8] = 10
+    field[10:18,8] = 6
+    field[18,8] = np.nan
+    field[19:29,8] = 6
+    field[2:29,21] = 6
+    args = (field,np.zeros_like(field),100,4,float)
+    assert lin.extract(*args) == [[(8,2),(8,9)]]
+    assert lin.extract(*args,weak_pct=60) == [[(8,2),(8,17)]]
+
+
+def test_axial_mixture_seam_and_perpendicular_groups():
+    data = [1,179,0,2,178,0,89,91,90,88,92,90]
+    rows = list(analysis.families(data))
+    bootstrap = list(analysis.families(data,replicates=100))
+    assert all(0<row[-1]<3 for row in bootstrap)
+    assert len({r[0] for r in rows[:6]})==1
+    assert len({r[0] for r in rows[6:]})==1
+    assert rows[0][0]!=rows[6][0]
+    assert all(r[5]==2 and abs(r[3]-50)<.01 and r[4]>99 for r in rows)
+    assert list(analysis.families([18]))[0][5]==1
+    assert all(r[5]==1 for r in analysis.families([30]*80))
+
+
+def test_circle_transverse_only():
+    assert analysis.crossings((-2,0),(2,0),0,0,1)==2
+    assert analysis.crossings((-2,1),(2,1),0,0,1)==0
+    assert analysis.crossings((-2,0),(0,0),0,0,1)==1
+    assert analysis.crossings((0,0),(0,0),0,0,1)==0
+
+
+def test_scarp_offset_and_degenerate_profiles():
+    x = np.arange(-50.,51.)
+    z = x*.1 + np.clip(x*.5,-5,5)
+    assert np.allclose(analysis.scarp(x,z)[:2],[10,16])
+    assert np.allclose(analysis.scarp(x,z[::-1])[:2],[-10,16])
+    assert analysis.scarp(x,2*x+3) is None
+    z[5] = np.nan
+    assert analysis.scarp(x,z) is None
