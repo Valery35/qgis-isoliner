@@ -54,6 +54,14 @@ PlanetX Lite).
 
 ## Журнал публикаций
 
+### Isoliner 5.13.67, 23 декабря 2026 года
+
+Группа 10 «Линеаментный анализ» и выбор области в примере 10.10.
+
+- [Выпуск GitHub](https://github.com/Valery35/qgis-isoliner/releases/tag/5.13.67) · [ZIP](https://github.com/Valery35/qgis-isoliner/releases/download/5.13.67/grid_isolines.zip) · [Руководство RU](https://github.com/Valery35/qgis-isoliner/releases/download/5.13.67/Isoliner.pdf) · [Руководство EN](https://github.com/Valery35/qgis-isoliner/releases/download/5.13.67/Isoliner_en.pdf)
+- [Каталог QGIS](https://plugins.qgis.org/plugins/grid_isolines/version/5.13.67/) · [ZIP без тестов](https://plugins.qgis.org/plugins/grid_isolines/version/5.13.67/download/). При загрузке ожидалось одобрение. Скачанный архив совпал с выгрузочным по SHA-256. Сканер Qt6 отметил QgsUnitTypes.DistanceMeters. В QGIS 4.2.3 проверка единиц приняла EPSG:32640 и отклонила EPSG:4326 и EPSG:2263.
+- [Сборка и уведомление автора в Telegram](https://github.com/Valery35/qgis-isoliner/actions/runs/51237959548) завершены успешно.
+
 ### Isoliner 5.13.47 (вместе с 5.13.46), 4 ноября 2026 года
 
 - GitHub: https://github.com/Valery35/qgis-isoliner/releases/tag/5.13.47
