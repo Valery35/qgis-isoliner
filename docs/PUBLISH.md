@@ -54,6 +54,15 @@ PlanetX Lite).
 
 ## Журнал публикаций
 
+### Isoliner 5.13.69 и Isoliner для RustGIS 0.1.53, 24 декабря 2026 года
+
+Группа 10. Фильтрация дорог и просек, локальные розы, круглые окна, доступная площадь и сопоставление масштабов.
+
+- [Выпуск QGIS](https://github.com/Valery35/qgis-isoliner/releases/tag/5.13.69) · [Руководство RU](https://github.com/Valery35/qgis-isoliner/releases/download/5.13.69/Isoliner.pdf) · [Руководство EN](https://github.com/Valery35/qgis-isoliner/releases/download/5.13.69/Isoliner_en.pdf).
+- [Каталог QGIS](https://plugins.qgis.org/plugins/grid_isolines/version/5.13.69/) · [ZIP без тестов](https://plugins.qgis.org/plugins/grid_isolines/version/5.13.69/download/). SHA-256 скачанного ZIP совпал. При загрузке ожидалось одобрение. Проверка безопасности завершилась с информационными сообщениями. По замечанию Qt6 о DistanceMeters проверили установленный модуль в QGIS 4.2.3. Он принял EPSG:32640 и отклонил EPSG:4326 и EPSG:2263.
+- [Предварительная сборка для RustGIS, Windows](https://github.com/Valery35/isoliner-rustgis/releases/tag/rustgis-v0.1.53) · [Заявка в каталог](https://github.com/opengeos/rustgis-plugins/pull/153).
+- [Уведомление автора по QGIS](https://github.com/Valery35/qgis-isoliner/actions/runs/51441964948) · [по RustGIS](https://github.com/Valery35/isoliner-rustgis/actions/runs/51441324059).
+
 ### Isoliner 5.13.67, 23 декабря 2026 года
 
 Группа 10 «Линеаментный анализ» и выбор области в примере 10.10.
