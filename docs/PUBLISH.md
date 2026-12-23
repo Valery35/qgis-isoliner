@@ -54,6 +54,15 @@ PlanetX Lite).
 
 ## Журнал публикаций
 
+### Isoliner 5.13.70 и предварительная сборка для RustGIS 0.1.54, 24 декабря 2026 года
+
+Раздел 10. Совместный анализ снимков, разрывы цепочек, разворот осей роз, плотность по Копылову и контроль исключённой длины.
+
+- [Выпуск QGIS](https://github.com/Valery35/qgis-isoliner/releases/tag/5.13.70) · [Каталог QGIS](https://plugins.qgis.org/plugins/grid_isolines/version/5.13.70/). Контрольная сумма ZIP совпала. На момент проверки ожидалось одобрение.
+- [Сборка RustGIS](https://github.com/Valery35/isoliner-rustgis/releases/tag/rustgis-v0.1.54) · [Заявка в каталог](https://github.com/opengeos/rustgis-plugins/pull/153) переведена в черновик. Все команды раздела 10 пока зависят от PyQGIS. Дальнейшие анонсы приостановлены.
+- [X](https://x.com/Valery35/status/2135861957395955897) · [LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7541628047007911938/) · [Facebook](https://www.facebook.com/valery35/posts/pfbid027BSqe5AS3mfTybt4YA8UE7ZMtgaThwqnsVdEDn9cjUPe8Uyih11TPSngpQigrppFl).
+- Уведомления автору в Telegram по [QGIS](https://github.com/Valery35/qgis-isoliner/actions/runs/51450449346) и [RustGIS](https://github.com/Valery35/isoliner-rustgis/actions/runs/51450843478). Публикация в канале не подтверждена.
+
 ### Isoliner 5.13.69 и Isoliner для RustGIS 0.1.53, 24 декабря 2026 года
 
 Группа 10. Фильтрация дорог и просек, локальные розы, круглые окна, доступная площадь и сопоставление масштабов.
