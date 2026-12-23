@@ -6,7 +6,7 @@ toc-title: "Contents"
 
 # Introduction
 
-Isoliner is a Processing provider for interpolating point data, building isolines and working with terrain. The kriging core is the KB2D algorithm from GSLIB. It works on roof elevations, thicknesses, geomechanical properties, chemistry and any numeric well attribute. Isoliner has 89 tools. Group numbers run from 01 to 10. Both topography groups use 02. Tool numbers such as 1.01 and 10.10 are unchanged.
+Isoliner is a Processing provider for interpolating point data, building isolines and working with terrain. The kriging core is the KB2D algorithm from GSLIB. It works on roof elevations, thicknesses, geomechanical properties, chemistry and any numeric well attribute. Group numbers run from 01 to 10. Both topography groups use 02. Tool numbers such as 1.01 and 10.10 are unchanged.
 
 - **Grid and isolines** - the main processing flow, from declustering to isolines.
 - **Topography** - terrain from open data, its checking and repair, earthwork volumes and open pits.
@@ -4502,34 +4502,50 @@ Traces straight scarp segments at local gradient maxima. Higher percentiles supp
 **Comparing sites.** Try 500 m spacing and a 750 m window radius in 10.04, 10.05 and 10.09. Radius 0 keeps square cells. Use 90 degrees with a 15 degree tolerance for east-west lines. Exclude lake polygons from the network and the area. A window with one quarter masked uses 75% of its area. With an 80% minimum that cell becomes NoData.
 
 Choose output files for local roses and elongation lines in 10.04. Each rose is scaled to its own peak. Compare density gradients, orientation and orthogonal patterns in 10.09. Candidate block boundaries require independent verification.
+Request the second trace output to process another date or band separately. CSV reports count, length, direction and elongation after masking and before persistence filtering.
+
 
 ## 10.03 Merge and filter lineaments
 
 Joins facing ends of similar bearing. The length includes bridges. Verify them against the surface. Compare gaps of 100 and 250 m on the demo.
+Chains retain at least three input fragments with a shared zone_id. The total_m length excludes gaps.
+
 
 ## 10.04 Lineament orientation rose
 
 Two roses by count and length. Chord bearings of open parts are measured clockwise from grid north modulo 180°. Opposite sectors mirror each other.
+The largest axial turn (0–90°) uses four adjacent cells. Weak axes and isolated cells are omitted.
+
 
 ## 10.05 Lineament density
 
 Total length within each square in kilometres per square kilometre. Grid starts at the top left of the line extent. Edge cells use their full area.
+Class limits are −1, 0, 1, 2 and 3 standard deviations from the valid cell mean. Constant fields get class 2. Impact is the share of length removed after area and direction filtering. Empty windows are NoData.
+
 
 ## 10.06 Intersection nodes and density
 
 Counts point intersections between lines including touching ends. Shared nodes count once. Overlapping segments are skipped. With no intersections only a zero raster is returned.
+The optional layer labels ends I, two arms V, three Y, four X and higher degrees M. conn_br is the network mean connected ends per branch (0–2). Clipping and masks also introduce endpoints.
+
 
 ## 10.07 Ring structure detection
 
 Finds ring centres and radii from surface gradients in one-cell radius steps. Minimum arc is a percentage of the circumference. Each candidate shows its longest continuous arc. Fields hit_pct and arc_deg give the share of all supported sectors and the displayed angle. Test on the raster from 10.10.
+Counts describe concentric (within one pixel), nested and intersecting circles. Arcs are compared as full circles. Maps report centres per valid square kilometre and mean radius in metres. Grid spacing rounds to whole pixels.
+
 
 ## 10.08 Compare networks across horizons
 
 Compares open reference lines to networks in the same CRS. For each layer the tool measures the percentage of each reference line covered by buffered lines of similar chord bearing. Field cover_pct follows input order. Horizon count includes the reference and layers meeting the threshold. Common coverage measures simultaneous overlap across every layer.
+Magnetic and gravity fields must share the reference CRS. Samples at up to one pixel spacing are averaged along each trace. Fields ending in _n count valid samples.
+
 
 ## 10.09 Composite structural anomaly map
 
 Index from 0 to 100 per square. Line and node densities are divided by their respective maxima. Directional diversity is one minus the magnitude of the length-weighted mean vector of doubled bearings. The index is a weighted mean of these three factors. Zero disables a factor. Compare cells within one run. This index does not predict deposit probability.
+Rank 1–6 uses index thresholds of −1, 0, 1, 2 and 3 standard deviations from the mean. Stability equals 100 minus the absolute difference between two aligned index maps. Two low indices can also agree. Geological interpretation requires independent validation.
+
 
 ## 10.10 Lineament analysis example (demo)
 
