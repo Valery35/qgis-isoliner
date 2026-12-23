@@ -33,7 +33,7 @@ def build_index(lines, crs, source, osm, width, context, feedback):
         request.setFilterRect(extent)
         for feature in source.getFeatures(request):
             if feedback.isCanceled():
-                raise QgsProcessingException(_tr("Отменено"))
+                raise QgsProcessingException(_tr("Расчёт отменён."))
             geometry = feature.geometry()
             if not geometry.isEmpty():
                 for part in geometry.asMultiPolyline() if geometry.isMultipart() else [geometry.asPolyline()]:
@@ -57,7 +57,7 @@ def build_index(lines, crs, source, osm, width, context, feedback):
         transform = QgsCoordinateTransform(geo, crs, context.transformContext())
         for way in data["elements"]:
             if feedback.isCanceled():
-                raise QgsProcessingException(_tr("Отменено"))
+                raise QgsProcessingException(_tr("Расчёт отменён."))
             if way.get("tags", {}).get("area") != "yes":
                 add([transform.transform(QgsPointXY(pt["lon"], pt["lat"])) for pt in way["geometry"]])
         feedback.pushInfo("© OpenStreetMap contributors · https://www.openstreetmap.org/copyright")

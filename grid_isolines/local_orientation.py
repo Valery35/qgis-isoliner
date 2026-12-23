@@ -34,7 +34,7 @@ def pyramid(z, gt, form, levels, smooth, percentile, minimum, check):
         pixel = gt[1]*2**level
         fields = profiles(z, pixel, smooth, form) if form else lin.gradients(z, pixel, pixel, smooth)
         paths = lin.extract(*fields, percentile, minimum, check, positive_only=bool(form))
-        yield [[(gt[0]+(x+.5)*pixel, gt[3]-(y+.5)*pixel) for x,y in path] for path in paths]
+        yield [[(gt[0]+(x+.5)*pixel, gt[3]+(y+.5)*gt[5]*2**level) for x,y in path] for path in paths]
 
 
 def support(line, networks, pixel):

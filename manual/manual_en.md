@@ -4495,6 +4495,14 @@ Eight hillshade bands clockwise from grid north in 45Â° steps. Sun elevation 45Â
 
 Traces straight scarp segments at local gradient maxima. Higher percentiles suppress weaker edges. Check candidates against geological evidence. Start with the surface from 10.10.
 
+**Relief and scale.** Select valleys or ridges to map concave and convex profiles separately. With three levels a 10 m grid produces 10, 20 and 40 m cells. The `stable_pct` field measures the percentage of levels matching at least half the line within 15 degrees and 1.5 cells. The original level counts. One level alone cannot establish persistence.
+
+**Roads and clearings.** Supply a line layer or enable OSM. The query sends the study bounds. Check coverage. Only aligned sections within the corridor are excluded. Crossings remain. Save excluded sections separately to review them.
+
+**Comparing sites.** Try 500 m spacing and a 750 m window radius in 10.04, 10.05 and 10.09. Radius 0 keeps square cells. Use 90 degrees with a 15 degree tolerance for east-west lines. Exclude lake polygons from the network and the area. A window with one quarter masked uses 75% of its area. With an 80% minimum that cell becomes NoData.
+
+Choose output files for local roses and elongation lines in 10.04. Each rose is scaled to its own peak. Compare density gradients, orientation and orthogonal patterns in 10.09. Candidate block boundaries require independent verification.
+
 ## 10.03 Merge and filter lineaments
 
 Joins facing ends of similar bearing. The length includes bridges. Verify them against the surface. Compare gaps of 100 and 250 m on the demo.

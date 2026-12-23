@@ -44,6 +44,15 @@ def test_real_rectangular_cell_is_rejected():
         topo_flow.square_cell((0, 30.0, 0, 0, 0, -30.1))
 
 
+@pytest.mark.parametrize("dx, dy", [(1000, 999), (999, 1000), (10, 10.0002)])
+def test_search_tolerance(dx, dy):
+    cell, rel = topo_flow.square_cell((0, dx, 0, 0, 0, -dy))
+    assert cell == (dx + dy) / 2
+    assert rel <= 0.001
+    with pytest.raises(ValueError):
+        topo_flow.square_cell((0, 1000, 0, 0, 0, -998.99))
+
+
 def test_zero_cell_is_rejected():
     with pytest.raises(ValueError):
         topo_flow.square_cell((0, 0.0, 0, 0, 0, -1.0))

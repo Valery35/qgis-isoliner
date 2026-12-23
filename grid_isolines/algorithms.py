@@ -27586,6 +27586,15 @@ class _LineamentTool(IsolinerAlgorithm):
             raise QgsProcessingException(_tr("Расчёт отменён."))
         feedback.setProgress(percent)
 
+    @staticmethod
+    def _search_cell(gt):
+        try:
+            return topo_flow.square_cell(gt)[0]
+        except ValueError:
+            raise QgsProcessingException(_tr(
+                "Размер ячейки %.9g м по X и %.9g м по Y. Допуск 0,1 процента. Пересчитайте растр на квадратную сетку.")
+                % (gt[1], -gt[5])) from None
+
     def _surface(self, p, ctx):
         layer = self.parameterAsRasterLayer(p, "INPUT", ctx)
         self._metric(layer.crs())
@@ -27688,8 +27697,7 @@ class LineamentExtractAlgorithm(_LineamentTool):
 
     def _calculate(self, p, context, feedback):
         z, gt, crs = self._surface(p, context)
-        if not math.isclose(gt[1], -gt[5], rel_tol=1e-5):
-            raise QgsProcessingException(_tr("Для поиска нужны квадратные ячейки."))
+        self._search_cell(gt)
         levels = self.parameterAsInt(p,"LEVELS",context)
         form = self.parameterAsEnum(p,"FORM",context)
         minimum = self.parameterAsDouble(p,"PERSIST",context)
@@ -27715,6 +27723,7 @@ class LineamentExtractAlgorithm(_LineamentTool):
         if not rows:
             raise QgsProcessingException(_tr("Нет линий с заданной устойчивостью."))
         return self._vectors(p,context,crs,"OUTPUT","az_deg len_m tort form hits scales stable_pct",rows)
+
 
 
 class LineamentMergeAlgorithm(_LineamentTool):
@@ -27756,10 +27765,10 @@ class LineamentRoseAlgorithm(_LineamentTool):
 
         self.addParameter(QgsProcessingParameterFeatureSource("AREA_MASK", _tr("Площади исключения (вода, застройка и др.)"), [QgsProcessing.SourceType.TypeVectorPolygon], optional=True))
         self._number("CELL", "Шаг локальных роз, м", 250, 1, 10000000)
-        self._number("WINDOW", "Радиус окна, м (0 — квадрат)", 0, 0, 10000000)
+        self._number("WINDOW", "Радиус окна, м (0 - квадрат)", 0, 0, 10000000)
         self._number("VALID_PCT", "Минимум доступной площади, %", 50, 0, 100)
         self._number("AZIMUTH", "Азимут отбора от севера, °", 0, 0, 180)
-        self._number("HALF_ANGLE", "Допуск отбора ±°, 90 — все направления", 90, 0, 90)
+        self._number("HALF_ANGLE", "Допуск отбора ±°, 90 - все направления", 90, 0, 90)
         self.addParameter(QgsProcessingParameterFeatureSink("ROSES", _tr("Локальные розы по длине"), QgsProcessing.SourceType.TypeVectorLine, optional=True, createByDefault=False))
         self.addParameter(QgsProcessingParameterFeatureSink("AXES", _tr("Линии вытянутости"), QgsProcessing.SourceType.TypeVectorLine, optional=True, createByDefault=False))
         self._number("MIN_AXIS", "Минимальная вытянутость (0–1)", 0.35, 0, 1)
@@ -27793,10 +27802,10 @@ class LineamentDensityAlgorithm(_LineamentTool):
         self._grid("Плотность линий, км/км²")
 
         self.addParameter(QgsProcessingParameterFeatureSource("AREA_MASK", _tr("Площади исключения (вода, застройка и др.)"), [QgsProcessing.SourceType.TypeVectorPolygon], optional=True))
-        self._number("WINDOW", "Радиус окна, м (0 — квадрат)", 0, 0, 10000000)
+        self._number("WINDOW", "Радиус окна, м (0 - квадрат)", 0, 0, 10000000)
         self._number("VALID_PCT", "Минимум доступной площади, %", 50, 0, 100)
         self._number("AZIMUTH", "Азимут отбора от севера, °", 0, 0, 180)
-        self._number("HALF_ANGLE", "Допуск отбора ±°, 90 — все направления", 90, 0, 90)
+        self._number("HALF_ANGLE", "Допуск отбора ±°, 90 - все направления", 90, 0, 90)
         self.addParameter(QgsProcessingParameterRasterDestination("COVERAGE", _tr("Доступная площадь окна, %"), optional=True, createByDefault=False))
 
     def _map(self, p, context, feedback, lines, crs, nodes=None):
@@ -27834,7 +27843,7 @@ class LineamentNodesAlgorithm(LineamentDensityAlgorithm):
             optional=True, createByDefault=True))
 
         self.addParameter(QgsProcessingParameterFeatureSource("AREA_MASK", _tr("Площади исключения (вода, застройка и др.)"), [QgsProcessing.SourceType.TypeVectorPolygon], optional=True))
-        self._number("WINDOW", "Радиус окна, м (0 — квадрат)", 0, 0, 10000000)
+        self._number("WINDOW", "Радиус окна, м (0 - квадрат)", 0, 0, 10000000)
         self._number("VALID_PCT", "Минимум доступной площади, %", 50, 0, 100)
         self.addParameter(QgsProcessingParameterRasterDestination("COVERAGE", _tr("Доступная площадь окна, %"), optional=True, createByDefault=False))
 
@@ -27887,9 +27896,7 @@ class LineamentRingsAlgorithm(_LineamentTool):
 
     def _process(self, p, context, feedback):
         z, gt, crs = self._surface(p, context)
-        cell = gt[1]
-        if not math.isclose(cell, -gt[5], rel_tol=1e-5):
-            raise QgsProcessingException(_tr("Для поиска нужны квадратные ячейки."))
+        cell = self._search_cell(gt)
         low = max(6, math.ceil(self.parameterAsDouble(p, "MIN_RADIUS", context)/cell))
         high = math.floor(self.parameterAsDouble(p, "MAX_RADIUS", context)/cell)
         if low > high:
@@ -28001,10 +28008,10 @@ class LineamentAnomalyAlgorithm(LineamentNodesAlgorithm):
         self._grid("Индекс структурных аномалий")
 
         self.addParameter(QgsProcessingParameterFeatureSource("AREA_MASK", _tr("Площади исключения (вода, застройка и др.)"), [QgsProcessing.SourceType.TypeVectorPolygon], optional=True))
-        self._number("WINDOW", "Радиус окна, м (0 — квадрат)", 0, 0, 10000000)
+        self._number("WINDOW", "Радиус окна, м (0 - квадрат)", 0, 0, 10000000)
         self._number("VALID_PCT", "Минимум доступной площади, %", 50, 0, 100)
         self._number("AZIMUTH", "Азимут отбора от севера, °", 0, 0, 180)
-        self._number("HALF_ANGLE", "Допуск отбора ±°, 90 — все направления", 90, 0, 90)
+        self._number("HALF_ANGLE", "Допуск отбора ±°, 90 - все направления", 90, 0, 90)
         self.addParameter(QgsProcessingParameterRasterDestination("GRAD", _tr("Градиент плотности, км/км² на км"), optional=True, createByDefault=False))
         self.addParameter(QgsProcessingParameterRasterDestination("ELONG", _tr("Вытянутость направлений (0–1)"), optional=True, createByDefault=False))
         self.addParameter(QgsProcessingParameterRasterDestination("CROSS", _tr("Крестообразность направлений (0–1)"), optional=True, createByDefault=False))
