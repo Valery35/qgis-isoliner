@@ -339,6 +339,7 @@ same license as QGIS itself. Full text in the `LICENSE` file.
 Full list — in [CHANGELOG.md](CHANGELOG.md); `metadata.txt` of the plugin keeps
 the last ten versions. The user manual (PDF) is
 
+- **5.13.68** — 10.02 and 10.07 accept cell sizes differing by up to 0.1%. Larger differences report both pixel dimensions. Raster georeferencing is preserved.
 - **5.13.67** — 10.10 now fits both demo surfaces and all three networks into a selected extent in a local metric CRS, preserving the aspect ratio.
 - **5.13.66** — Toolbox groups 01-09 now have leading zeros so group 10 follows group 09. Tool numbers are unchanged.
 - **5.13.65** — Group 10 adds circle and arc detection, cross-horizon comparison and a structural anomaly map. Demo 10.10 includes a separate ring surface and three networks.

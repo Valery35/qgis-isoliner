@@ -262,7 +262,7 @@ TRANSLATIONS = {
     'Укажите растровый файл GDAL.': 'Select a GDAL raster file.',
     'Нужен растр от 5 × 5 ячеек без поворота, север сверху.': 'Use a north-up raster at least 5 × 5 cells in size without rotation.',
     'Линий не найдено. Уменьшите порог или длину.': 'No lines found. Lower the threshold or minimum length.',
-    'Для поиска нужны квадратные ячейки.': 'Extraction requires square cells.',
+    'Размер ячейки %.9g м по X и %.9g м по Y. Допуск 0,1 процента. Пересчитайте растр на квадратную сетку.': 'Cell size is %.9g m in X and %.9g m in Y. The tolerance is 0.1 percent. Resample the raster to square cells.',
     'Розы и таблица направлений': 'Roses and orientation table',
     'Узлы пересечения': 'Intersection nodes',
     'Слишком много ячеек. Увеличьте сторону квадрата.': 'Too many cells. Increase the square side.',

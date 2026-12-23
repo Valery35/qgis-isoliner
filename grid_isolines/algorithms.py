@@ -27445,6 +27445,15 @@ class _LineamentTool(IsolinerAlgorithm):
             raise QgsProcessingException(_tr("Расчёт отменён."))
         feedback.setProgress(percent)
 
+    @staticmethod
+    def _search_cell(gt):
+        try:
+            return topo_flow.square_cell(gt)[0]
+        except ValueError:
+            raise QgsProcessingException(_tr(
+                "Размер ячейки %.9g м по X и %.9g м по Y. Допуск 0,1 процента. Пересчитайте растр на квадратную сетку.")
+                % (gt[1], -gt[5])) from None
+
     def _surface(self, p, ctx):
         layer = self.parameterAsRasterLayer(p, "INPUT", ctx)
         self._metric(layer.crs())
@@ -27540,8 +27549,7 @@ class LineamentExtractAlgorithm(_LineamentTool):
 
     def _process(self, p, context, feedback):
         z, gt, crs = self._surface(p, context)
-        if not math.isclose(gt[1], -gt[5], rel_tol=1e-5):
-            raise QgsProcessingException(_tr("Для поиска нужны квадратные ячейки."))
+        self._search_cell(gt)
         grads = _lin.gradients(z, gt[1], -gt[5], self.parameterAsInt(p, "SMOOTH", context))
         paths = _lin.extract(*grads, self.parameterAsDouble(p, "PERCENTILE", context),
                              self.parameterAsInt(p, "MIN_PIXELS", context),
@@ -27680,9 +27688,7 @@ class LineamentRingsAlgorithm(_LineamentTool):
 
     def _process(self, p, context, feedback):
         z, gt, crs = self._surface(p, context)
-        cell = gt[1]
-        if not math.isclose(cell, -gt[5], rel_tol=1e-5):
-            raise QgsProcessingException(_tr("Для поиска нужны квадратные ячейки."))
+        cell = self._search_cell(gt)
         low = max(6, math.ceil(self.parameterAsDouble(p, "MIN_RADIUS", context)/cell))
         high = math.floor(self.parameterAsDouble(p, "MAX_RADIUS", context)/cell)
         if low > high:
