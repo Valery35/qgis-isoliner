@@ -177,6 +177,19 @@ def missing_keys(keys):
 # живые подписи виджетов. Логи и HTML-отчёты переводятся отдельным проходом.
 
 TRANSLATIONS = {
+    'Дороги, просеки и другие искусственные линии': 'Roads, clearings and other artificial lines',
+    'Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM': 'Exclude OSM roads, clearings, railways, power lines, pipelines and canals',
+    'Расстояние до оси, м': 'Distance from centreline, m',
+    'Допуск направления, градусы': 'Direction tolerance, degrees',
+    'Минимальная доля совпадения с искусственными линиями, %': 'Minimum overlap with artificial lines, %',
+    'Исключённые участки': 'Excluded sections',
+    'Для исключения дорог и просек выберите линейный слой или включите OSM. Запрос OSM передаёт границы участка. Покрытие может быть неполным. Удаляются только близкие по направлению участки в пределах заданного расстояния. Доля совпадения считается от длины исходной линии. При 0 % исключаются даже короткие совпадения. Поперечные пересечения сохраняются. Проверьте исключённые участки отдельно.': 'Choose a line layer or enable OSM to exclude roads and clearings. OSM receives the study bounds and coverage may be incomplete. Only aligned sections within the distance threshold are removed. Overlap is measured against original line length. At 0% even short matches are removed. Crossings are preserved. Inspect excluded sections separately.',
+    'Исключено, м: {}': 'Excluded, m: {}',
+    'Все линии исключены. Проверьте параметры фильтра.': 'All lines excluded. Check filter settings.',
+    'Отрезков в слое исключений: {}': 'Mask segments: {}',
+    'Укажите систему координат слоя исключений.': 'Define the mask CRS.',
+    'Неполный ответ OSM. Уменьшите участок.': 'Incomplete OSM response. Reduce the area.',
+
     'Ячейка %.6g м. Для 10.03 разрыв %.6g м, смещение %.6g м. Для 10.07 радиусы %.6g–%.6g м. Для 10.08 полуширина %.6g м. Для 10.05, 10.06 и 10.09 квадрат %.6g м.': 'Cell %.6g m. For 10.03 use gap %.6g m and offset %.6g m. For 10.07 use radii %.6g–%.6g m. For 10.08 use half-width %.6g m. For 10.05, 10.06 and 10.09 use square side %.6g m.',
     'По градиентам поверхности ищет центры и радиусы колец. Шаг радиуса равен размеру ячейки. Минимальная дуга задаётся в процентах окружности. Слой показывает наиболее длинную непрерывную дугу каждого кандидата. Колонки hit_pct и arc_deg дают долю всех подтверждённых секторов и угол показанной дуги. Проверьте результат на растре из 10.10.': 'Finds ring centres and radii from surface gradients in one-cell radius steps. Minimum arc is a percentage of the circumference. Each candidate shows its longest continuous arc. Fields hit_pct and arc_deg give the share of all supported sectors and the displayed angle. Test on the raster from 10.10.',
     'Сравнивает открытые линии опорной сети с сетями других горизонтов в той же проекции. Для каждого слоя считает долю длины опорной линии в коридорах линий близкого азимута. Поле cover_pct следует порядку выбранных слоёв. Число горизонтов включает опорный и слои выше порога. Общая доля показывает совпадение сразу на всех слоях, включая слабые. Азимут измеряется по хорде.': 'Compares open reference lines to networks in the same CRS. For each layer the tool measures the percentage of each reference line covered by buffered lines of similar chord bearing. Field cover_pct follows input order. Horizon count includes the reference and layers meeting the threshold. Common coverage measures simultaneous overlap across every layer.',

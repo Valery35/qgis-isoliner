@@ -27359,6 +27359,10 @@ class SubsidenceDemoAlgorithm(IsolinerAlgorithm):
                 self.REPERS: dest}
 
 
+class _OnlyExcluded(Exception):
+    pass
+
+
 class _LineamentTool(IsolinerAlgorithm):
     HELP = "10. Линеаментный анализ"
     FIELD_LABELS = {"az_deg": "Азимут оси, градусы", "len_m": "Длина линии, м",
@@ -27374,7 +27378,8 @@ class _LineamentTool(IsolinerAlgorithm):
         return type(self)()
 
     def shortHelpString(self):
-        return _help_version(_trh(self.HELP) + _credit())
+        extra = _trh("Для исключения дорог и просек выберите линейный слой или включите OSM. Запрос OSM передаёт границы участка. Покрытие может быть неполным. Удаляются только близкие по направлению участки в пределах заданного расстояния. Доля совпадения считается от длины исходной линии. При 0 % исключаются даже короткие совпадения. Поперечные пересечения сохраняются. Проверьте исключённые участки отдельно.") if hasattr(self, "_calculate") else ""
+        return _help_version(_trh(self.HELP) + ("\n\n" + extra if extra else "") + _credit())
 
     def _number(self, key, title, default, low, high, integer=False):
         types = QgsProcessingParameterNumber.Type
@@ -27382,9 +27387,70 @@ class _LineamentTool(IsolinerAlgorithm):
             key, _tr(title), types.Integer if integer else types.Double,
             defaultValue=default, minValue=low, maxValue=high))
 
+    def _mask_options(self):
+        self.addParameter(QgsProcessingParameterFeatureSource(
+            "MASK", _tr("Дороги, просеки и другие искусственные линии"), [QgsProcessing.SourceType.TypeVectorLine], optional=True))
+        self.addParameter(QgsProcessingParameterBoolean(
+            "OSM_MASK", _tr("Исключать дороги, просеки, железные дороги, ЛЭП, трубопроводы и каналы из OSM"), defaultValue=False))
+        self._number("MASK_WIDTH", "Расстояние до оси, м", 20, .01, 10000)
+        self._number("MASK_ANGLE", "Допуск направления, градусы", 15, 0, 89)
+        self._number("MASK_COVER", "Минимальная доля совпадения с искусственными линиями, %", 0, 0, 100)
+        self.addParameter(QgsProcessingParameterFeatureSink(
+            "EXCLUDED", _tr("Исключённые участки"), QgsProcessing.SourceType.TypeVectorLine,
+            optional=True, createByDefault=False))
+
+    def _process(self, p, context, feedback):
+        self._removed = []
+        self._index = None
+        self._extent_lines = None
+        try:
+            result = self._calculate(p, context, feedback)
+            if self._removed and p.get("EXCLUDED"):
+                result.update(self._save_shapes(p, context, self._mask_crs, self._removed, key="EXCLUDED"))
+            return result
+        except _OnlyExcluded:
+            return self._save_shapes(p, context, self._mask_crs, self._removed, key="EXCLUDED")
+        finally:
+            self._removed = self._index = self._extent_lines = None
+
+    def _prepare(self, lines, crs, p, ctx, fb):
+        self._extent_lines = lines
+        source = self.parameterAsSource(p, "MASK", ctx)
+        if p.get("MASK") and source is None:
+            raise QgsProcessingException(self.invalidSourceError(p, "MASK"))
+        osm = self.parameterAsBool(p, "OSM_MASK", ctx)
+        if not lines or (not source and not osm):
+            return lines
+        from .infrastructure import build_index
+        self._mask_crs = crs
+        self._options = tuple(self.parameterAsDouble(p, k, ctx)
+                              for k in ("MASK_WIDTH", "MASK_ANGLE", "MASK_COVER"))
+        self._index = build_index(lines, crs, source, osm, self._options[0], ctx, fb)
+        clean = self._filter(lines, fb)
+        fb.pushInfo(_tr("Исключено, м: {}").format(round(sum(map(_lin.length, self._removed)), 2)))
+        if not clean and self.name() not in ("lineament_density", "lineament_nodes", "lineament_anomaly"):
+            if p.get("EXCLUDED"):
+                raise _OnlyExcluded
+            else:
+                raise QgsProcessingException(_tr("Все линии исключены. Проверьте параметры фильтра."))
+        return clean
+
+    def _filter(self, lines, fb, record=True):
+        if self._index is None:
+            return lines
+        clean = []
+        for line in lines:
+            self._progress(fb, 0)
+            keep, drop = _lin.split_infrastructure(line, self._index, *self._options)
+            clean.extend(keep)
+            if record:
+                self._removed.extend(drop)
+        return clean
+
     def _lines(self):
         self.addParameter(QgsProcessingParameterFeatureSource(
             "INPUT", _tr("Сеть линеаментов"), [QgsProcessing.SourceType.TypeVectorLine]))
+        self._mask_options()
 
     def _raster(self):
         self.addParameter(QgsProcessingParameterRasterLayer("INPUT", _tr("Поверхность")))
@@ -27410,7 +27476,7 @@ class _LineamentTool(IsolinerAlgorithm):
         lines = list(self._parts(source, fb))
         if not lines:
             raise QgsProcessingException(_tr("Нужны незамкнутые линии ненулевой длины."))
-        return lines, crs
+        return self._prepare(lines, crs, p, ctx, fb), crs
 
     def _parts(self, source, fb):
         for feature in source.getFeatures():
@@ -27533,12 +27599,13 @@ class LineamentExtractAlgorithm(_LineamentTool):
 
     def initAlgorithm(self, config=None):
         self._raster()
+        self._mask_options()
         self._number("PERCENTILE", "Порог градиента, процентиль", 95, 0, 100)
         self._number("SMOOTH", "Число сглаживаний", 2, 0, 10, True)
         self._number("MIN_PIXELS", "Минимальная длина, ячеек", 12, 2, 1000000, True)
         self._output("Кандидаты в линеаменты")
 
-    def _process(self, p, context, feedback):
+    def _calculate(self, p, context, feedback):
         z, gt, crs = self._surface(p, context)
         if not math.isclose(gt[1], -gt[5], rel_tol=1e-5):
             raise QgsProcessingException(_tr("Для поиска нужны квадратные ячейки."))
@@ -27547,7 +27614,7 @@ class LineamentExtractAlgorithm(_LineamentTool):
                              self.parameterAsInt(p, "MIN_PIXELS", context),
                              lambda value: self._progress(feedback, value))
         lines = [[_topo_cell_xy(gt, y, x) for x,y in path] for path in paths]
-        return self._save_shapes(p, context, crs, lines)
+        return self._save_shapes(p, context, crs, self._prepare(lines, crs, p, context, feedback))
 
 
 class LineamentMergeAlgorithm(_LineamentTool):
@@ -27564,12 +27631,12 @@ class LineamentMergeAlgorithm(_LineamentTool):
         self._number("MIN_LENGTH", "Минимальная длина после объединения, м", 0, 0, 1e8)
         self._output("Объединённые линеаменты")
 
-    def _process(self, p, context, feedback):
+    def _calculate(self, p, context, feedback):
         lines, crs = self._read(p, context, feedback)
         gap, angle, offset, minimum = [self.parameterAsDouble(p, key, context)
                                        for key in ("GAP", "ANGLE", "OFFSET", "MIN_LENGTH")]
         paths = _lin.merge(lines, gap, angle, offset, lambda v: self._progress(feedback, v))
-        return self._save_shapes(p, context, crs, [a for a in paths if _lin.length(a) >= minimum])
+        return self._save_shapes(p, context, crs, [a for a in self._filter(paths, feedback, False) if _lin.length(a) >= minimum])
 
 
 class LineamentRoseAlgorithm(_LineamentTool):
@@ -27584,7 +27651,7 @@ class LineamentRoseAlgorithm(_LineamentTool):
         self.addParameter(QgsProcessingParameterFileDestination(
             "OUTPUT", _tr("Розы и таблица направлений"), "HTML (*.html)"))
 
-    def _process(self, p, context, feedback):
+    def _calculate(self, p, context, feedback):
         lines, _ = self._read(p, context, feedback)
         bins = self.parameterAsInt(p, "BINS", context)
         path = self.parameterAsFileOutput(p, "OUTPUT", context)
@@ -27607,12 +27674,12 @@ class LineamentDensityAlgorithm(_LineamentTool):
     def _map(self, p, context, feedback, lines, crs, nodes=None):
         try:
             grid, gt = _lin.density(lines, nodes, self.parameterAsDouble(p, "CELL", context),
-                                    lambda v: self._progress(feedback, v))
+                                    lambda v: self._progress(feedback, v), extent_lines=self._extent_lines)
         except OverflowError:
             raise QgsProcessingException(_tr("Слишком много ячеек. Увеличьте сторону квадрата."))
         return self._save_grid(p, context, grid, gt, crs)
 
-    def _process(self, p, context, feedback):
+    def _calculate(self, p, context, feedback):
         lines, crs = self._read(p, context, feedback)
         return self._map(p, context, feedback, lines, crs)
 
@@ -27631,7 +27698,7 @@ class LineamentNodesAlgorithm(LineamentDensityAlgorithm):
             "OUTPUT", _tr("Узлы пересечения"), QgsProcessing.SourceType.TypeVectorPoint,
             optional=True, createByDefault=True))
 
-    def _process(self, p, context, feedback):
+    def _calculate(self, p, context, feedback):
         lines, crs = self._read(p, context, feedback)
         nodes = self._nodes(lines, feedback)
         result = self._map(p, context, feedback, lines, crs, nodes)
@@ -27720,7 +27787,7 @@ class LineamentCompareAlgorithm(_LineamentTool):
         self._number("COVER", "Минимальная доля совпадения, %", 60, .01, 100)
         self._output("Согласованность горизонтов")
 
-    def _process(self, p, context, feedback):
+    def _calculate(self, p, context, feedback):
         from qgis.core import QgsSpatialIndex
         lines, crs = self._read(p, context, feedback)
         distance = self.parameterAsDouble(p, "DISTANCE", context)
@@ -27736,7 +27803,7 @@ class LineamentCompareAlgorithm(_LineamentTool):
             used.add(layer.source())
             index = QgsSpatialIndex()
             parts = []
-            for line in self._parts(layer, feedback):
+            for line in self._filter(self._parts(layer, feedback), feedback, False):
                 geom = QgsGeometry.fromPolylineXY([QgsPointXY(*xy) for xy in line])
                 feature = QgsFeature(len(parts))
                 feature.setGeometry(geom)
@@ -27790,7 +27857,7 @@ class LineamentAnomalyAlgorithm(LineamentNodesAlgorithm):
         self._number("DIRECTION_W", "Вес разнообразия направлений", 1, 0, 100)
         self._grid("Индекс структурных аномалий")
 
-    def _process(self, p, context, feedback):
+    def _calculate(self, p, context, feedback):
         weights = [self.parameterAsDouble(p,key,context) for key in ("LENGTH_W","NODE_W","DIRECTION_W")]
         if not sum(weights):
             raise QgsProcessingException(_tr("Задайте хотя бы один положительный вес."))
@@ -27798,7 +27865,7 @@ class LineamentAnomalyAlgorithm(LineamentNodesAlgorithm):
         nodes = self._nodes(lines, feedback) if weights[1] else {}
         try:
             grid, gt = _lin.anomaly(lines, nodes, self.parameterAsDouble(p,"CELL",context),
-                                    weights, lambda v: self._progress(feedback,v))
+                                    weights, lambda v: self._progress(feedback,v), extent_lines=self._extent_lines)
         except OverflowError:
             raise QgsProcessingException(_tr("Слишком много ячеек. Увеличьте сторону квадрата."))
         return self._save_grid(p,context,grid,gt,crs)

@@ -162,12 +162,13 @@ def merge(lines, gap, angle, offset, check):
             yield line
 
 
-def density(lines, nodes, cell, check, directions=False):
+def density(lines, nodes, cell, check, directions=False, extent_lines=None):
     """Split every segment at grid boundaries. Count each subsegment exactly once."""
-    xmin = min(x for line in lines for x,y in line)
-    ymax = max(y for line in lines for x,y in line)
-    xmax = max(x for line in lines for x,y in line)
-    ymin = min(y for line in lines for x,y in line)
+    bounds = extent_lines or lines
+    xmin = min(x for line in bounds for x,y in line)
+    ymax = max(y for line in bounds for x,y in line)
+    xmax = max(x for line in bounds for x,y in line)
+    ymin = min(y for line in bounds for x,y in line)
     nx = max(1, math.ceil((xmax-xmin)/cell))
     ny = max(1, math.ceil((ymax-ymin)/cell))
     if nx*ny > 16000000:
@@ -358,13 +359,67 @@ def rings(z, low, high, support, check):
     return result
 
 
-def anomaly(lines, nodes, cell, weights, check):
+def anomaly(lines, nodes, cell, weights, check, extent_lines=None):
     """Relative densities plus length-weighted axial dispersion in the same cells."""
-    lengths, gt, diversity = density(lines, None, cell, check, directions=True)
-    counts, _ = density(lines, nodes, cell, check)
+    lengths, gt, diversity = density(lines, None, cell, check, directions=True, extent_lines=extent_lines)
+    counts, _ = density(lines, nodes, cell, check, extent_lines=extent_lines)
     value = np.zeros_like(lengths)
     for layer, weight in zip((lengths, counts, diversity), weights):
         peak = 1 if layer is diversity else layer.max()
         if peak > 0:
             value += weight*layer/peak
     return 100*value/sum(weights), gt
+
+
+def split_infrastructure(line, candidates, width, angle, cover):
+    """Clip to flat-ended corridors of locally parallel segments, union overlaps."""
+    limit = math.cos(math.radians(angle))
+    kept, removed = [], []
+    previous = None
+    for a, b in zip(line, line[1:]):
+        dx, dy = b[0]-a[0], b[1]-a[1]
+        size = math.hypot(dx, dy)
+        if not size:
+            continue
+        spans = []
+        for c, d in candidates(a, b):
+            u, v = d[0]-c[0], d[1]-c[1]
+            length_m = math.hypot(u, v)
+            if not length_m:
+                continue
+            u, v = u/length_m, v/length_m
+            along = dx*u + dy*v
+            if abs(along) + 1e-12*size < limit*size:
+                continue
+            x, y = a[0]-c[0], a[1]-c[1]
+            lo, hi = 0., 1.
+            for start, delta, low, high in (
+                    (x*u+y*v, along, 0, length_m),
+                    (y*u-x*v, dy*u-dx*v, -width, width)):
+                if abs(delta) < 1e-12:
+                    if not low <= start <= high:
+                        hi = 0
+                        break
+                else:
+                    t, z = (low-start)/delta, (high-start)/delta
+                    lo, hi = max(lo, min(t,z)), min(hi, max(t,z))
+            if hi > lo:
+                spans.append((lo, hi))
+        def point(t):
+            return a if t == 0 else b if t == 1 else (a[0]+t*dx, a[1]+t*dy)
+        cursor = 0.
+        for lo, hi in sorted(spans) + [(1., 1.)]:
+            if lo > cursor + 1e-12:
+                if previous is not kept:
+                    kept.append([point(cursor)])
+                kept[-1].append(point(lo))
+                previous = kept
+            if hi > max(cursor, lo) + 1e-12:
+                if previous is not removed:
+                    removed.append([point(max(cursor, lo))])
+                removed[-1].append(point(hi))
+                previous = removed
+            cursor = max(cursor, hi)
+    if not removed or sum(map(length, removed))*100 < cover*length(line):
+        return [line], []
+    return kept, removed

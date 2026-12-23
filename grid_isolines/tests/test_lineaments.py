@@ -53,3 +53,15 @@ def test_anomaly_weights_and_direction_reversal():
     parallel = [lines[0],lines[0][::-1]]
     values, _ = lin.anomaly(parallel, [], 200, (0,0,1), float)
     assert values[0,0] == 0
+
+
+def test_mask_overlap_crossing_and_deduplication():
+    axis = [(0, 0), (100, 0)]
+    def query(a, b):
+        return [((80, 2), (20, 2)), ((30, 0), (60, 0)), ((50, -10), (50, 10))]
+    keep, drop = lin.split_infrastructure(axis, query, 3, 10, 60)
+    assert list(map(lin.length, keep)) == [20, 20]
+    assert list(map(lin.length, drop)) == [60]
+    assert lin.split_infrastructure(axis, query, 3, 10, 61) == ([axis], [])
+    assert lin.split_infrastructure(axis, lambda a,b: query(a,b)[-1:], 3, 10, 0) == ([axis], [])
+    assert lin.split_infrastructure(axis, lambda a,b: query(a,b)[:1], 1, 10, 0) == ([axis], [])
