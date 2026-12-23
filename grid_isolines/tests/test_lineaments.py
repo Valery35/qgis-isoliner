@@ -65,3 +65,27 @@ def test_mask_overlap_crossing_and_deduplication():
     assert lin.split_infrastructure(axis, query, 3, 10, 61) == ([axis], [])
     assert lin.split_infrastructure(axis, lambda a,b: query(a,b)[-1:], 3, 10, 0) == ([axis], [])
     assert lin.split_infrastructure(axis, lambda a,b: query(a,b)[:1], 1, 10, 0) == ([axis], [])
+
+spec = importlib.util.spec_from_file_location("metrics", Path(__file__).parents[1]/"lineament_metrics.py")
+metrics = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(metrics)
+
+
+def test_metrics_lines():
+    a = np.array([[179., 1., np.nan, 40.]])
+    assert np.allclose(metrics.rotation(a), [[2,2,np.nan,np.nan]],equal_nan=True)
+    assert np.allclose(metrics.classes(np.array([2,2,np.nan])),[2,2,np.nan],equal_nan=True)
+    assert metrics.classes(np.array([0]*20+[1]))[-1]==6
+    y = list(metrics.topology([[(0,0),(2,0)],[(1,0),(1,1)]],{(1,0):{0,1}}))
+    assert ((1,0),2,3,"Y") in y
+    assert sum(row[-1]=="I" for row in y)==3
+
+
+def test_ring_families():
+    rings = [(12,12,10), (12,12,3), (16,12,2), (25,12,5)]
+    assert metrics.ring_relations(rings,lambda:None)[0].tolist()==[1,1,1]
+    z = np.zeros((20,30))
+    z[:10,:10] = np.nan
+    counts,mean,step = metrics.ring_maps(rings,z,10,100)
+    assert step==100 and np.isnan(counts[0,0]) and np.isnan(mean[0,1])
+    assert counts[1,1]==300 and mean[1,1]==50

@@ -51,6 +51,28 @@ def check(folder):
     assert gt == same and abs(value-14) < .001, value
     dropped = QgsProcessingUtils.mapLayerFromString(result["EXCLUDED"], ctx)
     assert sum(f.geometry().length() for f in dropped.getFeatures()) == 60
+    temp = "TEMPORARY_OUTPUT"
+    def pixel(out, name):
+        return gdal.Open(out[name]).ReadAsArray().item()
+    _, _, test = run("density", MASK=mask, CLASSES=temp, IMPACT=temp)
+    assert pixel(test, "IMPACT") == 30 and pixel(test, "CLASSES") == 2
+    _, _, test = run("density", MASK=network, WINDOW=50, IMPACT=temp)
+    assert pixel(test, "IMPACT") == 100
+    _, _, test = run("nodes", TOPOLOGY=temp)
+    points = list(QgsProcessingUtils.mapLayerFromString(test["TOPOLOGY"],ctx).getFeatures())
+    assert sorted(f["kind"] for f in points)==["I","I","I","I","X"]
+    assert all(f["conn_br"] == 1 for f in points)
+    _, _, initial = run("anomaly", RANK=temp)
+    _, _, test = run("anomaly", PREVIOUS=initial["GRID"], STABILITY=temp)
+    assert pixel(test,"STABILITY")==100 and pixel(initial,"RANK")==2
+    segments = layer("0 0,10 0","15 0,25 0","30 0,40 0")
+    tool = registry.createAlgorithmById("isoliner:lineament_merge")
+    data, ok = tool.run(dict(INPUT=segments, GAP=6, ANGLE=5, OFFSET=1,
+                             OUTPUT=temp, ZONES=temp), ctx, QgsProcessingFeedback())
+    assert ok
+    zones = list(QgsProcessingUtils.mapLayerFromString(data["ZONES"],ctx).getFeatures())
+    assert len(zones)==3 and all(f["total_m"]==30 for f in zones)
+    print("PASS 30% / 100% infrastructure, topology, classes, stability, chains")
     assert abs(run("density", MASK=mask, MASK_COVER=65)[1]-20) < .001
     assert run("density", MASK=network)[:2] == (gt, 0)
     merge = registry.createAlgorithmById("isoliner:lineament_merge")
@@ -103,12 +125,36 @@ def check(folder):
         fb = QgsProcessingFeedback()
         outputs, ok = tool.run(dict(INPUT=path, FORM=form, LEVELS=3, PERSIST=95,
                                    SMOOTH=1, MIN_PIXELS=5, PERCENTILE=80,
+                                   SECOND=path, SECOND_LINES=temp, STATS=folder+"/levels.csv",
                                    OUTPUT="TEMPORARY_OUTPUT"),ctx,fb)
         assert ok, fb.textLog()
+        assert "SECOND_LINES" in outputs
+        assert len(Path(outputs["STATS"]).read_text().splitlines())==7
         layer_out = QgsProcessingUtils.mapLayerFromString(outputs["OUTPUT"],ctx)
         line, = list(layer_out.getFeatures())
         assert line["stable_pct"] == 100 and line["form"] == form and line["hits"] == 3
         assert list(local.pyramid(-dem,gt_test,form,1,1,80,5,float)) == [[]]
+    # An independent field with a known mean along the full 100 m trace.
+    field = str(Path(folder)/"field.tif")
+    ds = gdal.GetDriverByName("GTiff").Create(field,10,10,1,gdal.GDT_Float32)
+    ds.SetProjection(network.crs().toWkt())
+    ds.SetGeoTransform((450000,10,0,6420100,0,-10))
+    band = ds.GetRasterBand(1)
+    band.SetNoDataValue(-9999)
+    band.WriteArray(np.tile([-9999]+list(range(1,10)),(10,1)))
+    band = ds = None
+    tool = registry.createAlgorithmById("isoliner:lineament_compare")
+    fb = QgsProcessingFeedback()
+    peer = layer("450000 6420052,450100 6420052")
+    ctx.temporaryLayerStore().addMapLayer(peer)
+    result, ok = tool.run(dict(INPUT=network, OTHERS=[peer.id()], MAGNETIC=field,
+                                GRAVITY=field, OUTPUT=temp),ctx,fb)
+    assert ok, fb.textLog()
+    records = list(QgsProcessingUtils.mapLayerFromString(result["OUTPUT"],ctx).getFeatures())
+    horizontal = next(ft for ft in records if ft["magnetic_n"]==9)
+    assert horizontal["magnetic"]==5 and horizontal["gravity"]==5
+    assert horizontal["horizons"]==2
+    print("PASS geophysical sampling, 9 valid values, mean 5")
     print("PASS circle, direction, 75% coverage, NoData, cross, gradient, profiles and scales")
     with patch("grid_isolines.osm_overpass.run_query", return_value={"elements": []}) as osm:
         assert abs(run("density", OSM_MASK=True)[1]-20) < .001

@@ -134,6 +134,8 @@ def grid(lines, extent, nodes, area, cell, radius, valid, check, bins=0, min_axi
     query = indexed((a,b) for line in lines for a,b in zip(line,line[1:]))
     points = indexed((pt,) for pt in nodes) if nodes else None
     arrays = {k:np.full((ny,nx),np.nan) for k in ('length','count','ELONG','CROSS','COVERAGE')}
+    if bins:
+        arrays["AZ"] = np.full((ny,nx),np.nan)
     roses, axes = [], []
     half = radius or cell/2
     full = math.pi*half**2 if radius else cell**2
@@ -183,6 +185,7 @@ def grid(lines, extent, nodes, area, cell, radius, valid, check, bins=0, min_axi
                     roses.append((segment(x,y,az,.9*cell*hist[k]/hist.max()),
                                   [x,y,math.degrees(az),float(hist[k]),100*hist[k]/total]))
                 if elong>=min_axis and elong>1e-8:
+                    arrays["AZ"][i,j] = math.degrees(angle)
                     axes.append((segment(x,y,angle,cell*elong),[x,y,math.degrees(angle),elong,total]))
     return arrays, (xmin,cell,0,ymax,0,-cell), roses, axes
 

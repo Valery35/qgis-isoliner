@@ -104,7 +104,7 @@ def length(line):
     return sum(math.hypot(b[0]-a[0], b[1]-a[1]) for a, b in zip(line, line[1:]))
 
 
-def merge(lines, gap, angle, offset, check):
+def merge(lines, gap, angle, offset, check, groups=None):
     """Pair closest compatible ends, keeping original vertices and bridging gaps."""
     bins = defaultdict(list)
     size = max(gap, .001)
@@ -148,15 +148,19 @@ def merge(lines, gap, angle, offset, check):
             if (i,end) in links or i in seen:
                 continue
             path = []
+            members = []
             j, side = i, end
             while j not in seen:
                 seen.add(j)
+                members.append(j)
                 part = lines[j] if side == 0 else lines[j][::-1]
                 path.extend(part[1:] if path and path[-1] == part[0] else part)
                 nxt = links.get((j, -1-side))
                 if nxt is None:
                     break
                 j, side = nxt
+            if groups is not None:
+                groups.append(members)
             yield path
     # Retain closed chains as individual lines (no unique axial bearing).
     for i, line in enumerate(lines):
