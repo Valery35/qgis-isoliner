@@ -27,6 +27,9 @@ def layer(*lines):
 
 
 def check(folder):
+    for tool in provider.algorithms():
+        if tool.groupId()=="lineaments":
+            assert len(tool.shortHelpString())>60
     ctx = QgsProcessingContext()
     ctx.setTemporaryFolder(folder)
     road = "450000 6420050,450100 6420050"
@@ -58,6 +61,55 @@ def check(folder):
     assert sorted(f.geometry().length() for f in out.getFeatures()) == [20, 20, 100]
     assert run("nodes", MASK=mask)[1] == 0
     assert run("anomaly", MASK=network)[1] == 0
+    import math
+    import numpy as np
+    from grid_isolines import local_orientation as local
+    assert abs(run("density", WINDOW=50)[1]-200000/(math.pi*2500)) < .001
+    assert abs(run("density", AZIMUTH=90, HALF_ANGLE=5)[1]-10) < .001
+    polygon = QgsVectorLayer("Polygon?crs=EPSG:32640", "area", "memory")
+    f = QgsFeature()
+    f.setGeometry(QgsGeometry.fromWkt(
+        "POLYGON ((450000 6420000,450025 6420000,450025 6420100,450000 6420100,450000 6420000))"))
+    assert polygon.dataProvider().addFeature(f)
+    _, value, outputs = run("density", AREA_MASK=polygon, COVERAGE="TEMPORARY_OUTPUT")
+    assert abs(value-175000/7500)<.001, value
+    assert gdal.Open(outputs["COVERAGE"]).ReadAsArray().item()==75
+    assert run("density", AREA_MASK=polygon, VALID_PCT=80)[1]==-9999
+    _,_,maps = run("anomaly", WINDOW=50, ELONG="TEMPORARY_OUTPUT", CROSS="TEMPORARY_OUTPUT")
+    assert gdal.Open(maps["ELONG"]).ReadAsArray().item()<1e-6
+    assert gdal.Open(maps["CROSS"]).ReadAsArray().item()>.999
+    step = np.tile([0.,0.,1.,1.,1.], (4,1))
+    grad, rows = local.boundaries(step,(0,100,0,400,0,-100),90)
+    assert np.isclose(grad.max(),5.) and len(rows)==8
+    assert len(local.join_field(rows,100,float))==2
+    assert all(abs(entry[1][1])<1e-6 for entry in rows)
+    gt_test = (450000,10,0,6421000,0,-10)
+    y,x = np.mgrid[:120,:120]
+    surface = (x-60.)**2*.01
+    for form, dem in [(1,surface),(2,-surface)]:
+        nets = list(local.pyramid(dem,gt_test,form,3,1,80,5,float))
+        print("form", form, [len(n) for n in nets])
+        assert all(len(n)==1 for n in nets), nets
+        support = local.support(nets[0][0],[local.lookup(n,60) for n in nets[1:]],10)
+        assert support==3
+        from qgis.core import QgsCoordinateReferenceSystem
+        path = str(Path(folder)/f"profile-{form}.tif")
+        ds = gdal.GetDriverByName("GTiff").Create(path,120,120,1,gdal.GDT_Float32)
+        ds.SetProjection(QgsCoordinateReferenceSystem("EPSG:32640").toWkt())
+        ds.SetGeoTransform(gt_test)
+        ds.GetRasterBand(1).WriteArray(dem)
+        ds = None
+        tool = registry.createAlgorithmById("isoliner:lineament_extract")
+        fb = QgsProcessingFeedback()
+        outputs, ok = tool.run(dict(INPUT=path, FORM=form, LEVELS=3, PERSIST=95,
+                                   SMOOTH=1, MIN_PIXELS=5, PERCENTILE=80,
+                                   OUTPUT="TEMPORARY_OUTPUT"),ctx,fb)
+        assert ok, fb.textLog()
+        layer_out = QgsProcessingUtils.mapLayerFromString(outputs["OUTPUT"],ctx)
+        line, = list(layer_out.getFeatures())
+        assert line["stable_pct"] == 100 and line["form"] == form and line["hits"] == 3
+        assert list(local.pyramid(-dem,gt_test,form,1,1,80,5,float)) == [[]]
+    print("PASS circle, direction, 75% coverage, NoData, cross, gradient, profiles and scales")
     with patch("grid_isolines.osm_overpass.run_query", return_value={"elements": []}) as osm:
         assert abs(run("density", OSM_MASK=True)[1]-20) < .001
         assert "cutline" in osm.call_args.args[0]

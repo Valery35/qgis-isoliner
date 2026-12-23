@@ -40,10 +40,12 @@ def shade(east, south, azimuth):
     return np.clip(light / np.sqrt(2*(1 + east**2 + south**2)), 0, 1)
 
 
-def extract(east, south, percentile, minimum, check):
+def extract(east, south, percentile, minimum, check, positive_only=False):
     """Thin gradient maxima and follow locally straight ridges in pixel space."""
     mag = np.hypot(east, south)
     valid = np.isfinite(mag)
+    if positive_only:
+        valid &= mag > 0
     if not valid.any():
         return []
     cutoff = np.percentile(mag[valid], percentile)
