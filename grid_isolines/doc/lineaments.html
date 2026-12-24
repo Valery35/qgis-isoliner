@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ru" xml:lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Изолайнер 5.13.72 — методы</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
+</head>
+<body>
+<h1
+id="изолайнер-5.13.72-для-qgis.-поиск-и-проверка-линеаментов">Изолайнер
+5.13.72 для QGIS. Поиск и проверка линеаментов</h1>
+<h2 id="как-повторить-опыт">Как повторить опыт</h2>
+<p>В QGIS откройте «Панель инструментов» → Isoliner → «10. Линеаментный
+анализ». В 10.02 очистите поле «Поверхность» и задайте один или
+несколько векторных слоёв в «Природных объектах». Для географических
+данных назначьте подходящую метрическую проекцию. Для Красноуфимска
+использована UTM 40N (EPSG:32640). Включите выход «На проверку». Для
+второго расчёта очистите векторы, задайте ЦМР и выберите «Долины». В
+10.09 задайте опорной сетью оси русел, проверочной — долины. Группы OSM,
+DEM допустимы только при раздельном происхождении данных. Если русла
+рассчитаны из той же ЦМР, введите DEM, DEM.</p>
+<h2 id="что-показывают-реальные-данные">Что показывают реальные
+данные</h2>
+<p>Участок 15 × 15 км, X 540000–555000 м, Y 6270000–6285000 м. Векторы
+OpenStreetMap из выборки 24 декабря 2026 г., только waterway, после
+обрезки рамкой. Данные не охватывают все водные объекты. <a
+href="https://registry.opendata.aws/copernicus-dem/">Copernicus
+GLO-30</a>, 30 м. Модель поверхности содержит растительность и
+постройки. Оригинальный полигон озера не участвует в подсчёте осей
+русел.</p>
+<table>
+<thead>
+<tr>
+<th>Окно</th>
+<th>Допуск</th>
+<th style="text-align: right;">Принято участков</th>
+<th style="text-align: right;">Длина</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>300 м</td>
+<td>15 м</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">18 828,99 м</td>
+</tr>
+<tr>
+<td>300 м</td>
+<td>30 м</td>
+<td style="text-align: right;">65</td>
+<td style="text-align: right;">29 448,28 м</td>
+</tr>
+<tr>
+<td>600 м</td>
+<td>15 м</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">6 300 м</td>
+</tr>
+</tbody>
+</table>
+<p>Шаг поиска 30 м. Длина не превышает хорду более чем на 5 %. Минимум
+три внутренние вершины. В первом опыте принято 32 участка рек и 13
+ручьёв. Отложено 18 отрезков с редкими вершинами и 10 отрезков канав.
+Редкие вершины говорят о слабой детализации исходной карты. Число вершин
+зависит от технологии оцифровки, поэтому проверку можно отключить
+нулём.</p>
+<p>Для проверки освещения взяты уступы и границы, два сглаживания, 92-й
+процентиль, минимум 6 ячеек, продолжение 60 %. На исходном масштабе 370
+линий. При длине окна 750 м автоматический подбор включил три шага (30,
+60 и 120 м). Каждая из восьми отмывок рассчитана с шагом азимута 45°. Из
+370 трасс хотя бы один голос получили 236, минимум три — 121, минимум
+пять — 41. Ни одна трасса не получила все восемь. Большое число голосов
+не гарантирует достоверность, а строгий порог может подавить целую
+систему направлений.</p>
+<table>
+<colgroup>
+<col style="width: 27%" />
+<col style="width: 36%" />
+<col style="width: 36%" />
+</colgroup>
+<thead>
+<tr>
+<th>Выборка</th>
+<th style="text-align: right;">Коридор с круглыми концами, общий
+азимут</th>
+<th style="text-align: right;">Прямоугольные коридоры, местные
+направления</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Прототип, 46 участков</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td>5.13.72, 45 участков</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">10</td>
+</tr>
+</tbody>
+</table>
+<p>Модель долин одна и та же, 187 линий, допуск 60 м и 15°, минимальное
+покрытие 50 %. В 10.08 используются округлённые концы, в 10.09 —
+локальное сравнение без продления за концы. На новой выборке изменение
+метода даёт разницу в одну линию. Одновременно меняются форма буфера и
+правило азимута, поэтому вклад каждого фактора отдельно не установлен.
+Прототип начинал обход с начала объекта. В рабочей версии порядок
+координат канонический, проверяется и последний неполный шаг расширения.
+Влияние разбиения длинного русла на исходные объекты сохраняется.</p>
+<p>Это проверка согласованности форм рельефа. Нет размеченной
+контрольной карты разломов, поэтому точность обнаружения разломов по
+данному опыту оценить нельзя.</p>
+<h2 id="сравнение-программ-и-методик">Сравнение программ и методик</h2>
+<p>Сопоставлены опубликованные алгоритмы, документация и код Изолайнера.
+Сравнительного запуска всех сторонних программ не было.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Источник</th>
+<th>Наблюдение</th>
+<th>Решение и предел применимости</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.lineament.ru/algor.htm">LESSA, А.
+Златопольский</a></td>
+<td>Полезно разделять статистику штрихов и реконструкцию длинных
+структур, выделять местные аномалии на общем фоне</td>
+<td>10.04 сохраняет долю сектора по территории и местное превышение в
+процентных пунктах. Эта простая разность не воспроизводит алгоритм
+нормализации LESSA. Сравнивать окна одного размера и одинакового
+отбора</td>
+</tr>
+<tr>
+<td><a
+href="https://grass.osgeo.org/grass-stable/manuals/addons/r.stream.segment.html">GRASS
+r.stream.segment</a></td>
+<td>Поиск перегибов зависит от расстояния просмотра, угла и длины
+пропуска</td>
+<td>Для векторов без растра стока использовано окно в метрах. Программа
+проверяет максимальное удаление исходных вершин от конечной хорды всей
+линии и извилистость. Ограничение только локального угла пропускает
+плавную дугу</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.21105/joss.02952">RivGraph</a></td>
+<td>Канальная сеть включает развилки, острова и петли</td>
+<td>Учитывать оси и контуры раздельно. Два берега, русло и приток не
+дают четырёх независимых разломов. Автоматического восстановления русла
+по паре берегов нет</td>
+</tr>
+<tr>
+<td><a
+href="https://www.nwmo.ca/-/media/Reports---Reports/2500_apmrep061440086_whiteriver_lineament.ashx?hash=9DF0D73AD783EA7F8D7BFA8835D85B2F&amp;rev=77bb62bfb52a486294327b4be74b5c4a&amp;sc_lang=en#page=38">NWMO,
+White River, таблица 7</a></td>
+<td>Берег и цепочка озёр представляют разные признаки</td>
+<td>Берега идут как наблюдения, длинные оси ориентированных
+прямоугольников и цепочки внутренних точек полигонов только как
+гипотезы. На серповидном озере ось может выходить за воду</td>
+</tr>
+<tr>
+<td><a href="https://www.mdpi.com/2075-163x/15/5/436">Анализ гидросети и
+радарных снимков в Южной Бразилии</a></td>
+<td>Сравнение разных проявлений дополняют полевыми данными</td>
+<td>10.09 измеряет поддержку и группирует источники. Независимость
+исходных съёмок задаёт исследователь</td>
+</tr>
+<tr>
+<td><a
+href="https://www.sciencedirect.com/science/article/pii/S0098300416300917">MHHC</a></td>
+<td>Одно освещение даёт направленное смещение результата</td>
+<td>Восемь проверок уже выделенных линий. Это проверка чувствительности,
+без иерархической кластеризации MHHC. Новые линии исключительно по теням
+не добавляются</td>
+</tr>
+<tr>
+<td><a href="https://www.ipol.im/pub/art/2012/gjmr-lsd/">LSD</a></td>
+<td>Проверка случайности согласованных градиентов требует модели фона и
+поправки на число испытаний</td>
+<td>Голоса отмывок зависимы. Не выдавать их долю за вероятность или
+уровень значимости. Для калибровки нужны разные бассейны и независимая
+разметка</td>
+</tr>
+<tr>
+<td><a
+href="https://catalyst.earth/catalyst-system-files/professional-help/references/pciFunction_r/modeler/M_line.html">CATALYST
+LINE</a></td>
+<td>Ошибка аппроксимации и дистанция связывания отвечают за разные
+этапы</td>
+<td>Раздельные параметры в 10.02 и 10.03. Ошибку хорды подбирать по
+точности оцифровки, разрыв по масштабу искомой структуры</td>
+</tr>
+<tr>
+<td><a
+href="https://www.mdpi.com/2072-4292/6/11/11468">TecLines</a></td>
+<td>Сшивку и соответствие эталону полезно оценивать раздельно</td>
+<td>В 10.03 проверяются касательные и альтернативы. В 10.08 покрытие
+измеряется в обе стороны. Полное совпадение короткой трассы с длинной не
+означает полного покрытия длинной</td>
+</tr>
+<tr>
+<td><a href="https://pypi.org/project/pylineament/">PyLineament</a></td>
+<td>Удаление избыточных линий после поиска</td>
+<td>Убираются совпадающие интервалы более короткой линии, сохраняются
+уникальные хвосты. Близкие параллельные структуры неразличимы при
+слишком широком коридоре</td>
+</tr>
+<tr>
+<td><a
+href="https://nialov.github.io/fractopo/notebooks/fractopo_validation_2/">fractopo</a>
+и <a href="https://github.com/BjornNyberg/NetworkGT">NetworkGT</a></td>
+<td>Наложения и сложные узлы меняют связность сети</td>
+<td>Проверять исходную топологию и сеть после сшивки раздельно. В 10.05
+и 10.06 использовать отбор выражением, сохранять наблюдаемые части без
+перемычек</td>
+</tr>
+<tr>
+<td><a
+href="https://plugins.qgis.org/plugins/GeoVisualLineament/">GeoVisual
+Lineament</a></td>
+<td>Сравнение вариантов на общем наборе кандидатов</td>
+<td>Менять один фактор за раз. Сохранять слой отклонённых кандидатов,
+решений о связях и долю покрытия по каждой группе</td>
+</tr>
+</tbody>
+</table>
+<h2 id="проверки-перед-интерпретацией">Проверки перед
+интерпретацией</h2>
+<ul>
+<li>У искусственного канала может быть идеальная прямая ось. Указывайте
+поле класса и выражение исключений для местной легенды. Пустое поле
+класса включает распознавание стандартных тегов. Если исходная карта не
+различает канал и ручей, визуальная проверка обязательна.</li>
+<li>У одного водного объекта выбирайте ось или берег для конкретной
+оценки. Отключите дублирование источников до расчёта плотности. Для
+полигонов по возможности используйте внешние границы отдельно от
+островов. В программу поступают все кольца.</li>
+<li>Проверяйте трассы на отдельном участке по геологическим картам,
+полевым измерениям и геофизике. Сравните с контролем при сдвигах и
+поворотах сети внутри той же области наблюдений. Не подбирайте параметры
+по контрольному участку.</li>
+<li>Воспроизведение — scripts/check_natural.py с путём к папке
+Isoliner-Hydro под python-qgis. Shapely и pyproj требуются только для
+подготовки этой выборки. В программе используются PyQGIS и NumPy.</li>
+</ul>
+</body>
+</html>
