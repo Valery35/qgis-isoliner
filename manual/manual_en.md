@@ -4493,6 +4493,14 @@ Eight hillshade bands clockwise from grid north in 45° steps. Sun elevation 45�
 
 ## 10.02 Automatic lineament extraction
 
+**Natural features.** Clear the raster input and select line, polygon or point layers. Choose a projected CRS in metres for geographic inputs and enable the review output. For local classifications specify a class field and an exclusion expression such as `"type" IN ('ditch','canal')`. An empty class field uses common OSM tags. Untagged channels require visual checks.
+
+Start with a 300 m window, a 30 m step, a 15 m chord tolerance and a maximum length ratio of 1.05. Every extension must pass the full chord check. Three interior vertices help screen sparse digitisation. src_layer, src_id and part_no identify the input. from_m, to_m, inner_n and err_m describe the candidate before masking in canonical traversal order. Rings start at a pronounced bend. Use len_m for the remaining length.
+
+Artificial traces, sparse lines and inferred axes through at least three points go to review. Set the polygon aspect ratio to 2 to inspect elongated bounding box axes and chains of interior points. Both outer and inner rings are considered. Choose either channel axes or banks for density.
+
+**Scale and lighting.** Auto scale doubles the cell size while the minimum pixel count still fits the window in metres. The native level is always included. Set the minimum light count from 1 to 8. n_light counts hillshades covering at least half the trace within 15° and 1.5 cells. They share one source.
+
 Traces straight scarp segments at local gradient maxima. Higher percentiles suppress weaker edges. Check candidates against geological evidence. Start with the surface from 10.10.
 
 **Relief and scale.** Select valleys or ridges to map concave and convex profiles separately. With three levels a 10 m grid produces 10, 20 and 40 m cells. The `stable_pct` field measures the percentage of levels matching at least half the line within 15 degrees and 1.5 cells. The original level counts. One level alone cannot establish persistence.
@@ -4509,6 +4517,8 @@ At 100% the tracing threshold stays unchanged. Try 60% to follow a weaker segmen
 
 ## 10.03 Merge and filter lineaments
 
+Use additional networks in the same CRS. Check duplicate removal at a small tolerance. Overlapping portions of shorter lines are removed. Strict mode checks tangents and link direction and keeps competing ends separate. Inspect decision in the links layer. For density keep observed parts only. Sum len_m. Count obs_m and gap_m once per zone_id.
+
 Joins facing ends of similar bearing. The length includes bridges. Verify them against the surface. Compare gaps of 100 and 250 m on the demo.
 Chains retain at least three input fragments with a shared zone_id. The total_m length excludes gaps.
 
@@ -4517,6 +4527,8 @@ Choose the diagnostic layer and set the endpoint tolerance independently of the 
 
 ## 10.04 Lineament orientation rose
 
+Local roses report the regional share of each occupied sector in region_pct. delta_pp is local share minus regional share in percentage points.
+
 Two roses by count and length. Chord bearings of open parts are measured clockwise from grid north modulo 180°. Opposite sectors mirror each other.
 The largest axial turn (0–90°) uses four adjacent cells. Weak axes and isolated cells are omitted.
 
@@ -4524,6 +4536,8 @@ Each line carries one vote in the orientation layer. An axial von Mises mixture 
 
 
 ## 10.05 Lineament density
+
+Selection precedes masking. For channel axes use `"kind" IN ('river','stream')`. Use a reviewed network for nodes. A confluence alone does not establish a geological junction.
 
 Total length within each square in kilometres per square kilometre. Grid starts at the top left of the line extent. Edge cells use their full area.
 Class limits are −1, 0, 1, 2 and 3 standard deviations from the valid cell mean. Constant fields get class 2. Impact is the share of length removed after area and direction filtering. Empty windows are NoData.
@@ -4547,6 +4561,8 @@ Counts describe concentric (within one pixel), nested and intersecting circles. 
 
 ## 10.08 Compare networks across horizons
 
+Reverse coverage measures the fraction of each other horizon trace covered by the reference network. Both directions use overall bearings and round-ended buffers.
+
 Compares open reference lines to networks in the same CRS. For each layer the tool measures the percentage of each reference line covered by buffered lines of similar chord bearing. Field cover_pct follows input order. Horizon count includes the reference and layers meeting the threshold. Common coverage measures simultaneous overlap across every layer.
 Magnetic and gravity fields must share the reference CRS. Samples at up to one pixel spacing are averaged along each trace. Fields ending in _n count valid samples.
 
@@ -4554,6 +4570,8 @@ Choose a DEM and request transverse profiles. One network is enough. Straight li
 
 
 ## 10.09 Composite structural anomaly map
+
+The detailed output reports shared_m using local directions and flat-ended corridors. indep is zero for the reference group. passes indicates that the coverage threshold was reached. Do not compute density from these repeated geometries.
 
 Index from 0 to 100 per square. Line and node densities are divided by their respective maxima. Directional diversity is one minus the magnitude of the length-weighted mean vector of doubled bearings. The index is a weighted mean of these three factors. Zero disables a factor. Compare cells within one run. This index does not predict deposit probability.
 Rank 1–6 uses index thresholds of −1, 0, 1, 2 and 3 standard deviations from the mean. Stability equals 100 minus the absolute difference between two aligned index maps. Two low indices can also agree. Geological interpretation requires independent validation.

@@ -105,7 +105,7 @@ def length(line):
     return sum(math.hypot(b[0]-a[0], b[1]-a[1]) for a, b in zip(line, line[1:]))
 
 
-def merge(lines, gap, angle, offset, check, groups=None):
+def merge(lines, gap, angle, offset, check, groups=None, strict=False, audit=None, blocked=None):
     """Pair closest compatible ends, keeping original vertices and bridging gaps."""
     bins = defaultdict(list)
     size = max(gap, .001)
@@ -139,10 +139,49 @@ def merge(lines, gap, angle, offset, check, groups=None):
                         if max(abs(dx*math.cos(t)-dy*math.sin(t)) for t in (a,b)) <= offset+1e-9:
                             candidates.append((dist, (i,end), (j,other)))
             bins[bx,by].append((i,end))
-    for _, first, second in sorted(candidates):
-        if first not in links and second not in links:
+    # Test local tangents and protect masks before resolving competing ends.
+    options = defaultdict(int)
+    eligible = []
+    for distance, first, second in sorted(candidates):
+        i,e = first
+        j,f = second
+        a,b = lines[i][e],lines[j][f]
+        cause = None
+        if distance and blocked and blocked([a,b]):
+            cause = "mask"
+        if strict and not cause:
+            left = lines[i] if e==-1 else lines[i][::-1]
+            right = lines[j] if f==0 else lines[j][::-1]
+            u = next((pt for pt in reversed(left[:-1]) if pt!=a),None)
+            v = next((pt for pt in right[1:] if pt!=b),None)
+            if u is None or v is None:
+                cause = "degenerate"
+            else:
+                directions = [bearing([u,a]),bearing([b,v])]
+                if distance:
+                    directions.append(bearing([a,b]))
+                if any(abs((x-y+90)%180-90)>angle+1e-8 for x in directions for y in directions):
+                    cause = "tangent"
+        if cause:
+            if audit is not None and distance:
+                audit.append(([a,b],[i+1,j+1,distance,cause]))
+            continue
+        options[first]+=1
+        options[second]+=1
+        eligible.append((distance,first,second))
+    for distance, first, second in eligible:
+        if strict and max(options[first],options[second])>1:
+            decision = "ambiguous"
+        elif first not in links and second not in links:
             links[first] = second
             links[second] = first
+            decision = "joined"
+        else:
+            decision = "alternative"
+        if audit is not None and distance:
+            i,e = first
+            j,f = second
+            audit.append(([lines[i][e],lines[j][f]],[i+1,j+1,distance,decision]))
     seen = set()
     for i in range(len(lines)):
         for end in (0, -1):
@@ -166,6 +205,8 @@ def merge(lines, gap, angle, offset, check, groups=None):
     # Retain closed chains as individual lines (no unique axial bearing).
     for i, line in enumerate(lines):
         if i not in seen:
+            if groups is not None:
+                groups.append([i])
             yield line
 
 
