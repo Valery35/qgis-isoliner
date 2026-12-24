@@ -54,6 +54,15 @@ PlanetX Lite).
 
 ## Журнал публикаций
 
+### Isoliner 5.13.72 для QGIS, 24 декабря 2026 года
+
+Раздел 10. Поиск прямолинейных участков русел и берегов по векторам без ЦМР, проверка освещения рельефа, удаление дублей и сопоставление сетей. У Красноуфимска найдено 45 участков русел общей длиной 18,83 км. Десять участков канав отправлены на проверку.
+
+- [GitHub](https://github.com/Valery35/qgis-isoliner/releases/tag/5.13.72) · [Каталог QGIS](https://plugins.qgis.org/plugins/grid_isolines/version/5.13.72/). SHA-256 скачанного ZIP совпала. Критических замечаний нет. Версия ожидает одобрения. Проверка Qt6 отметила ветку совместимости со старым QGIS. Проверены оба пакета в QGIS 4.2.3.
+- Dropbox, /ИИ/Isoliner. Проверены три ZIP версии 5.13.72 — с тестами, для каталога и с исходниками и руководствами.
+- [X](https://x.com/Valery35/status/2136144020862615881) · [LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7541909992208003072/) · [Facebook](https://www.facebook.com/valery35/posts/pfbid03pwiLLsz3uDamt9YrZtpJKwTzTNufTnt9sqYDviNTqQUEwtYCNqbUTtt4P2U3F2Rl) · [Статья ВК](https://vk.ru/@qgismodules-izolainer-51372-dlya-qgis-poisk-lineamentov-po-gidroseti) · [Запись ВК](https://vk.ru/wall-241229428_97).
+- [Telegram](https://github.com/Valery35/qgis-isoliner/actions/runs/51629114457). Уведомление отправлено автору. Для публикации в канале требуется нажатие кнопки «Опубликовать».
+
 ### Isoliner 5.13.71 для QGIS, 24 декабря 2026 года
 
 Раздел 10. Проверка связности сети линеаментов, круговые секущие, системы направлений, профили уступов и независимость источников. На участке 15 × 15 км у Красноуфимска при снижении порога продолжения со 100 до 60 % число кандидатов выросло с 271 до 370.
