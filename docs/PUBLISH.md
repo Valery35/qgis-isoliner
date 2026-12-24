@@ -54,6 +54,15 @@ PlanetX Lite).
 
 ## Журнал публикаций
 
+### Isoliner 5.13.71 для QGIS, 24 декабря 2026 года
+
+Раздел 10. Проверка связности сети линеаментов, круговые секущие, системы направлений, профили уступов и независимость источников. На участке 15 × 15 км у Красноуфимска при снижении порога продолжения со 100 до 60 % число кандидатов выросло с 271 до 370.
+
+- [GitHub](https://github.com/Valery35/qgis-isoliner/releases/tag/5.13.71) · [Каталог QGIS](https://plugins.qgis.org/plugins/grid_isolines/version/5.13.71/). SHA-256 скачанного ZIP совпала. Критических замечаний нет. На момент проверки версия ожидала одобрения. Отдельная проверка Qt6 отметила ветку совместимости со старым QGIS.
+- Dropbox, /ИИ/Isoliner. Проверены три ZIP версии 5.13.71 — с тестами, для каталога и с исходниками и руководствами.
+- [X](https://x.com/Valery35/status/2135886064699220153) · [LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7541652150184140800/) · [Facebook](https://www.facebook.com/valery35/posts/pfbid0udmcHK8RHMeTKpR7wDM1jnwKzhoVzc19zaRuf46cnhPMPsw9ga5EV7WFFWRnxQAZl) · [Статья ВК](https://vk.ru/@qgismodules-izolainer-51371-dlya-qgis-proverka-seti-lineamentov) · [Запись ВК](https://vk.ru/wall-241229428_96).
+- [Telegram](https://github.com/Valery35/qgis-isoliner/actions/runs/51466464142). Отправлено уведомление автору. Для публикации в канале требуется нажатие кнопки «Опубликовать».
+
 ### Isoliner 5.13.70 и предварительная сборка для RustGIS 0.1.54, 24 декабря 2026 года
 
 Раздел 10. Совместный анализ снимков, разрывы цепочек, разворот осей роз, плотность по Копылову и контроль исключённой длины.
