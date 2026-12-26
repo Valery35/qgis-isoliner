@@ -25562,6 +25562,41 @@ class DownhillTraceAlgorithm(IsolinerAlgorithm):
 
 
 
+class GradeAlgorithm(IsolinerAlgorithm):
+    DEM, PLAN, OUTPUT = "DEM", "PLAN", "OUTPUT"
+
+    def tr(self, s): return _tr(s)
+    def createInstance(self): return GradeAlgorithm()
+    def name(self): return "grade_dem"
+    def displayName(self):
+        return self.tr("2.18 Редактор рельефа")
+    def helpUrl(self): return _help_url()
+    def group(self): return self.tr(GROUP_TOPO)
+    def groupId(self): return GROUP_TOPO_ID
+
+    def shortHelpString(self):
+        return _help_version(_trh(
+            "Для рисования выберите ЦМР и откройте редактор на панели Isoliner. Здесь можно повторить расчёт по сохранённому JSON на сетке в той же СК. Плановые координаты и высоты в метрах. Укажите новый файл GeoTIFF."))
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterRasterLayer(self.DEM, self.tr("ЦМР")))
+        self.addParameter(QgsProcessingParameterFile(self.PLAN, self.tr("Проект рельефа (JSON)"), extension="json"))
+        self.addParameter(QgsProcessingParameterRasterDestination(self.OUTPUT, self.tr("Проектная ЦМР")))
+
+    def _process(self, parameters, context, feedback):
+        from .grade_io import Terrain
+        layer = self.parameterAsRasterLayer(parameters, self.DEM, context)
+        plan = self.parameterAsFile(parameters, self.PLAN, context)
+        output = self.parameterAsOutputLayer(parameters, self.OUTPUT, context)
+        try:
+            dem = Terrain(layer.source())
+            dem.load(plan)
+            dem.write(output, feedback=feedback)
+        except Exception as exc:
+            raise QgsProcessingException(str(exc)) from exc
+        return {self.OUTPUT: output}
+
+
 class BridgeRemovalAlgorithm(IsolinerAlgorithm):
     """2.17 Снятие мостов с ЦМР."""
 
@@ -28869,6 +28904,7 @@ ALGORITHMS = [
     SnapElevationsAlgorithm,
     DownhillTraceAlgorithm,
     BridgeRemovalAlgorithm,
+    GradeAlgorithm,
     TopoDemoPitAlgorithm,
     SlopeAspectAlgorithm,
     GaugeReportAlgorithm,

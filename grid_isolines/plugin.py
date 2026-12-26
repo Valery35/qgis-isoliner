@@ -162,6 +162,15 @@ class GridIsolinesPlugin:
                     lambda: basemapview.show_view(self.iface))
                 self._add(a_map, toolbar=True)
 
+            def open_grading():
+                from .grade_editor import show_editor
+                show_editor(self)
+
+            a_grade = QAction(QIcon(os.path.join(here, "icon_grading.svg")),
+                              tr("2.18 Редактор рельефа"), win)
+            a_grade.triggered.connect(open_grading)
+            self._add(a_grade, toolbar=True)
+
             # О плагине
             a_about = QAction(icon_main, tr("О плагине…"), win)
             a_about.triggered.connect(lambda: about.show_about(win))
@@ -183,6 +192,12 @@ class GridIsolinesPlugin:
 
     def _teardown_gui(self):
         """Снять меню и панель, провайдер не трогать."""
+        panel = getattr(self, "grading_panel", None)
+        if panel is not None:
+            panel.stop()
+            self.iface.removeDockWidget(panel)
+            panel.deleteLater()
+            self.grading_panel = None
         for a in getattr(self, "actions", []):
             try:
                 self.iface.removePluginMenu("Isoliner", a)

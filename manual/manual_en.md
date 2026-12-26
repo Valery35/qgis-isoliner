@@ -84,6 +84,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `2.15` Example open pit (demo)
 - `2.16` Profiling of slopes
 - `2.17` Remove bridges from a DEM
+- `2.18` Terrain editor
 
 **02. Topography: diagnostics and repair**
 
@@ -176,7 +177,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 - `10.09` Composite structural anomaly map
 - `10.10` Lineament analysis example (demo)
 
-_Tools in total: 89_
+_Tools in total: 90_
 <!-- /TREE -->
 
 # Quick start
@@ -2022,6 +2023,20 @@ The surface is only lowered. A cell that is already below the interpolation, suc
 **Log.** For each bridge the log reports how many cells were recomputed, how far the surface was lowered and the heights of the surroundings. A bridge under which nothing was lowered gets a warning, usually the outline is not where it belongs.
 
 The tool does not fill depressions. For flow calculations the corrected DEM goes into **2.04 Terrain preparation**, then into 6.01 and 6.02. The easiest check is the river network: it no longer breaks at the crossing.
+
+## 2.18 Terrain editor
+
+Select a north-up local DEM, band 1, with projected coordinates and elevations in metres. Use the same CRS for the map and set rotation to zero. Open **Plugins → Isoliner → 2.18 Terrain editor** or the green pad and pencil button. Click **Draw** to resume after panning.
+
+Draw a pad with left clicks and drag vertices to adjust it. The first vertex anchors the elevation. Positive grade falls along the azimuth clockwise from grid north. Each slope ratio gives horizontal run per unit rise. Blue is cut, orange is fill. The green outline follows changed cells. Arrows show local downhill gradients without flow accumulation.
+
+**Balance pad** adjusts the active final pad to match a target surplus. Multiply that operation's cut by the compacted yield and subtract fill. For example, 100 m³ cut at 0.85 yields 85 m³ compacted material. Zero surplus balances the pad. Overall volumes compare the final raster with the original at cell centres, counting overlaps once.
+
+Fill, dumps and dams only raise ground. Cuts, pits and channels only lower it. Outline a pit floor or dump top and set bench height and berm width. Roads, dams and channels use linear interpolation along the axis between end elevations. Positive crossfall slopes down on both sides. A negative brush offset lowers terrain. Smoothing averages valid cells in a 3 × 3 neighbourhood. Both brushes taper towards the edge.
+
+Right-click to apply an object. Select it from the list to edit and replay subsequent operations. Increase the slope search distance or check DEM coverage if slopes are truncated. Save the design to JSON. It stores ordered geometry, parameters and CRS. Keep the source DEM separately. Export the design and design-minus-original difference as new GeoTIFFs. The Processing tool replays a saved project on a DEM in the same CRS. Use 1.04 for permanent contours and 2.12 for a volume report.
+
+For preliminary local designs only. Limit each object including slopes to 1.5 million cells and the combined bounding box to 2.4 million. Narrow designs must include cell centres. The nearest segment controls intersecting alignments. Check sections and drainage before use.
 
 # 03. Additional analysis tools
 
