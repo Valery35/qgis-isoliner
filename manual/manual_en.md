@@ -88,7 +88,7 @@ Below is the whole provider as it stands in the **Processing** toolbox.
 **02. Topography: diagnostics and repair**
 
 - `2.08` Split contours for validation
-- `2.09` Contour residuals against the DEM
+- `2.09` Drape points on a DEM and check contours
 - `2.10` Terracing check of a DEM
 - `2.11` Remove steps (clamped smoothing)
 
@@ -1664,7 +1664,7 @@ The extreme levels of the set always stay in the building set. Beyond the range 
 
 ### Outputs
 
-Two layers, **Contours for building** and **Contours for validation**. Both get a **hold** field, zero for building and one for validation. The **Contour residuals against the DEM** tool recognises this field by itself and prints the two figures separately. Feeding it the combined set is easier than running it twice.
+Two layers, **Contours for building** and **Contours for validation**. Both get a **hold** field, zero for building and one for validation. The **Drape points on a DEM and check contours** tool recognises this field by itself and prints the two figures separately. Feeding it the combined set is easier than running it twice.
 
 ### Working order
 
@@ -1681,7 +1681,11 @@ Split the contours, build the relief from the building set, with **Topo2Raster**
 
 ## 2.09 Drape points on a DEM and check contours
 
+**Wells.** Select points and a DEM. If elevations are in an attribute, select a numeric field such as `SAMPLE_1`. Choose bilinear interpolation or nearest cell and save to GeoPackage. On a synthetic 30 m grid the same well gives 404.893 m by cell and 406.929 m by interpolation. The difference reflects the sampling method, not survey accuracy.
+
 Points are copied with DEM elevations. XY and attributes are preserved. Z_ORIG stores the original Z, Z_SRC uses the selected field or geometry. Z_CELL and Z_BILIN show both estimates, Z_DEM is the chosen elevation, DZ = Z_DEM − Z_SRC. Only OK means success. OUTSIDE means outside the DEM, EDGE means missing neighbours at the edge, NODATA means missing data, EMPTY means empty geometry. Step and interval apply to lines only.
+
+**Contour checks.** For lines, select the required elevation field.
 
 The tool measures how well the built DEM reproduces the source contours. At points along a contour the raster value is taken and compared with the elevation of the contour itself. The residual is positive where the DEM lies below the contour.
 

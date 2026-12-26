@@ -48,7 +48,7 @@ The plugin is free and open source. [Support development](https://github.com/Val
 - **2.06 Peaks and pits** — local extremes of both signs with two filters: the radius suppresses secondary tops, the relief threshold cuts off bumps and puddles. The elevation is written into the geometry Z: the spot points go to DXF together with the contours and remove the flat caps of a surface at closed contours.
 - **2.07 Demo relief** — deterministic synthetic terrain for examples, tests and offline work. Outputs gauge points for 6.04, ditch traces for 6.05 and, optionally, a pair of surfaces with work areas for 2.12.
 - **2.08 Split contours for validation** — splits a contour layer into a working and a held-out part for strict evaluation of the build: held-out lines do not go into the interpolation.
-- **2.09 Contour residuals against the DEM** — compares contour elevations with the built surface: reproduction and held-out control, a summary and a map of deviations.
+- **2.09 Drape points on a DEM and check contours** — writes DEM heights to a copy of the points and checks contours against the surface. For lines it provides reproduction and held-out control, a summary and a map of deviations.
 - **2.10 Terracing check of a DEM** — vertical curvature as a marker of steps from contour lines: where the surface goes in terraces, it was built from contours with no relief in between.
 - **2.11 Remove steps (clamped smoothing)** — smoothing clamped by a tolerance to the source elevations, with an HTML report before and after: the steps go while the surface does not drift.
 - **2.12 Cut and fill (earthwork volumes)** — volumes between two surfaces, or a surface and an elevation: fill, cut, balance. Grids are aligned bilinearly, the dead band cuts background noise, work areas are counted separately. A difference raster and an HTML statement.
@@ -339,6 +339,7 @@ same license as QGIS itself. Full text in the `LICENSE` file.
 Full list — in [CHANGELOG.md](CHANGELOG.md); `metadata.txt` of the plugin keeps
 the last ten versions. The user manual (PDF) is
 
+- **5.13.73** - 2.09. Drape points on a DEM and write Z to a copy of the layer. Compare original elevations, cell values and bilinear estimates. Flag points without elevation data.
 - **5.13.72** - Vector lineament inputs, hillshade checks, duplicate removal, observed length and reverse network coverage.
 - **5.13.71** - Group 10 adds endpoint and overlap checks, weak trace continuation, orientation sets, circular scanlines, network branches, scarp profiles and reproducibility across sources.
 - **5.13.69** - Lineament analysis adds infrastructure and polygon masks, local roses, moving windows, density gradients and multiscale valley and ridge detection.

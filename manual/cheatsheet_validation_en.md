@@ -27,7 +27,7 @@ Three tools answer three different questions. They run in one order and produce 
 
 | Question | Tool |
 |---|---|
-| How well the DEM reproduces the source contours | 2.09 Contour residuals against the DEM |
+| How well the DEM reproduces the source contours | 2.09 Drape points on a DEM and check contours |
 | What happens where there were no contours | 2.08 Split contours for validation, then 2.09 |
 | Whether the surface went in steps | 2.10 Terracing check of a DEM |
 
@@ -43,7 +43,7 @@ The validation data ship with the plugin, nothing needs downloading. The true su
 
 **Step 4. Build anew - 2.03 Topo2Raster**, fed only with **Contours for building**. The tool has not seen the held-out contours.
 
-**Step 5. Residuals - 2.09 Contour residuals against the DEM.** Supply the contours as the combined set (both layers of step 3) and the DEM of step 4. Two figures appear in the log, reproduction of the input and prediction on the held-out set.
+**Step 5. Residuals - 2.09 Drape points on a DEM and check contours.** Supply the contours as the combined set (both layers of step 3) and the DEM of step 4. Two figures appear in the log, reproduction of the input and prediction on the held-out set.
 
 **Step 6. Terracing - 2.10 Terracing check of a DEM.** The DEM of step 4 and the contours to detect the interval.
 

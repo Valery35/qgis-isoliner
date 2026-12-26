@@ -62,7 +62,7 @@ From OSM they would come from another source and may not match the matrix.
 Minimum: **Contours** from step 2 and the **elevation field**, **Streamlines** from step 4, **Spot heights** from step 5 and the elevation field, **Lakes and shoreline** from step 6 and the shoreline elevation field, **Cell size**. Supply cliffs if the topographic base holds any.
 *You get:* a new relief raster built from typed vectors rather than from contours alone.
 
-**Step 8.** **2.09 Contour residuals against the DEM**
+**Step 8.** **2.09 Drape points on a DEM and check contours**
 Minimum: **Contours** from step 2, the **elevation field**, the **DEM** from step 7.
 *You get:* a point layer of residuals and an HTML report. Look at the mean offset and at the share of points that missed by more than half the interval.
 
