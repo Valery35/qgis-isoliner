@@ -217,7 +217,7 @@ Everything gathered at the previous steps goes into **2.03 Topo2Raster**, each a
 
 The contours from **1.04** are needed twice in this chain. First as a way of looking at the country, then as an input to the recomputation. Take the interval by the scale and the character of the country - five metres on a plain, twenty five in the mountains. The tool prints the range of elevations to the log. Too fine an interval only does harm here. It carries the noise of the original raster into the new terrain, the very thing the work was meant to remove.
 
-To check that it became better rather than merely different, use the same tools as in the next scenario, **2.09 Contour residuals against the DEM** and **2.10 Terracing check of a DEM**. And **6.01 Flow** over the new terrain should give rivers without breaks and without false lakes. That is the most telling check of all.
+To check that it became better rather than merely different, use the same tools as in the next scenario, **2.09 Drape points on a DEM and check contours** and **2.10 Terracing check of a DEM**. And **6.01 Flow** over the new terrain should give rivers without breaks and without false lakes. That is the most telling check of all.
 
 ## A topographic plan with contours on hand, terrain wanted
 
@@ -227,7 +227,7 @@ The task is the reverse of the first one. Here you do not build a surface from s
 
 Set the cell explicitly, otherwise the default may turn out coarser than what you want to see. This is the first of the common mistakes. On a kilometre-wide area the automatic size gives a thirty-metre cell, and a seven-metre bench does not exist in such a grid. The tool warns about it in the log, but it is better to set the cell at once.
 
-The result must not be checked by eye. **2.08 Split contours for validation** holds part of the lines back. **2.09 Contour residuals against the DEM** measures how far the built surface departed from the ones held back. This is the same device as cross-validation in kriging, and it answers the same question. Separately there is **2.10 Terracing check of a DEM**, which looks for the characteristic defect of interpolation over contours, where the surface steps along the original lines, and **2.11** removes it.
+The result must not be checked by eye. **2.08 Split contours for validation** holds part of the lines back. **2.09 Drape points on a DEM and check contours** measures how far the built surface departed from the ones held back. This is the same device as cross-validation in kriging, and it answers the same question. Separately there is **2.10 Terracing check of a DEM**, which looks for the characteristic defect of interpolation over contours, where the surface steps along the original lines, and **2.11** removes it.
 
 ## A dense survey on hand, crests and toes wanted
 
@@ -1679,7 +1679,9 @@ Split the contours, build the relief from the building set, with **Topo2Raster**
 | Hold out every Nth elevation | Thinning step over levels. 4 sends about a quarter to validation. | 4 |
 | Selection offset (Adv.) | Shifts the choice of levels so the check can be run over different subsets. | 0 |
 
-## 2.09 Contour residuals against the DEM
+## 2.09 Drape points on a DEM and check contours
+
+Points are copied with DEM elevations. XY and attributes are preserved. Z_ORIG stores the original Z, Z_SRC uses the selected field or geometry. Z_CELL and Z_BILIN show both estimates, Z_DEM is the chosen elevation, DZ = Z_DEM − Z_SRC. Only OK means success. OUTSIDE means outside the DEM, EDGE means missing neighbours at the edge, NODATA means missing data, EMPTY means empty geometry. Step and interval apply to lines only.
 
 The tool measures how well the built DEM reproduces the source contours. At points along a contour the raster value is taken and compared with the elevation of the contour itself. The residual is positive where the DEM lies below the contour.
 
@@ -4258,7 +4260,7 @@ Minimum - the same **Extent**. From OSM take areal water bodies and dry channels
 Minimum - **Contours** from step 2 and the **elevation field**, **Streamlines** from step 4. Then **Spot heights** from step 5 and the elevation field, **Lakes and shoreline** from step 6 and the shoreline elevation field, and **Cell size**. Supply cliffs if the topographic base holds any.
 *You get* - a new relief raster built from typed vectors rather than from contours alone.
 
-**Step 8.** **2.09 Contour residuals against the DEM**
+**Step 8.** **2.09 Drape points on a DEM and check contours**
 Minimum - **Contours** from step 2, the **elevation field**, the **DEM** from step 7.
 *You get* - a point layer of residuals and an HTML report. Look at the mean offset and at the share of points that missed by more than half the interval.
 

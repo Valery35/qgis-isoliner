@@ -177,6 +177,24 @@ def missing_keys(keys):
 # живые подписи виджетов. Логи и HTML-отчёты переводятся отдельным проходом.
 
 TRANSLATIONS = {
+    '2.09 Снести отметки на поверхность и проверить горизонтали': '2.09 Drape points on a DEM and check contours',
+    'Точки для сноса на поверхность или горизонтали для проверки': 'Points to drape or contours to check',
+    'Поле отметки (для точек можно оставить пустым)': 'Elevation field (optional for points)',
+    'Точки на поверхности или точки невязок': 'Draped points or residual points',
+    'Сводка или отчёт о невязках (HTML)': 'Summary or residual report (HTML)',
+    'Выборка растра для Z и проверки': 'Raster sampling for Z and checks',
+    'Укажите системы координат точек и ЦМР.': 'Set both the point and DEM coordinate reference systems.',
+    'Вырожденная сетка ЦМР.': 'Singular DEM transform.',
+    'Укажите выходной слой точек.': 'Specify an output point layer.',
+    'Сначала разделите составные точки на простые.': 'Convert multipart points to single parts first.',
+    'Не удалось записать высоту точки.': 'Could not write point elevation.',
+    'Точки на поверхности ЦМР': 'Points on the DEM',
+    'Для точек со статусом кроме OK исходная Z оставлена без изменения.': 'For all statuses except OK the original Z is unchanged.',
+    'Укажите поле отметки горизонталей.': 'Select the contour elevation field.',
+    'Проверьте поле отметки.': 'Check the elevation field.',
+    'Нужны точки или горизонтали и растр ЦМР.': 'Provide points or contours and a DEM.',
+    'Для точек создаётся копия с Z по ЦМР. XY и атрибуты сохраняются. Z_ORIG хранит прежнюю Z, Z_SRC берётся из выбранного поля или из геометрии. Z_CELL и Z_BILIN показывают обе оценки, Z_DEM хранит выбранную высоту, DZ = Z_DEM − Z_SRC. Только OK означает успешный снос. OUTSIDE означает выход за растр, EDGE — нехватку соседей у края, NODATA — пропуск данных, EMPTY — пустую геометрию. Шаг и сечение нужны только для линий.': 'Points are copied with DEM elevations. XY and attributes are preserved. Z_ORIG stores the original Z, Z_SRC uses the selected field or geometry. Z_CELL and Z_BILIN show both estimates, Z_DEM is the chosen elevation, DZ = Z_DEM − Z_SRC. Only OK means success. OUTSIDE means outside the DEM, EDGE means missing neighbours at the edge, NODATA means missing data, EMPTY means empty geometry. Step and interval apply to lines only.',
+
     'Ранг 1–6 рассчитывается относительно среднего индекса с границами −1, 0, 1, 2 и 3 стандартных отклонения. Устойчивость равна 100 минус модуль разности индексов двух расчётов на одной сетке. Высокое сходство возможно и при низких индексах. Для геологической интерпретации нужна независимая проверка.': 'Rank 1–6 uses index thresholds of −1, 0, 1, 2 and 3 standard deviations from the mean. Stability equals 100 minus the absolute difference between two aligned index maps. Two low indices can also agree. Geological interpretation requires independent validation.',
     'Для магнитного и гравитационного полей в той же проекции берётся среднее по профилю вдоль опорной линии. Шаг не превышает размер пикселя. Поля с суффиксом _n показывают число пригодных проб.': 'Magnetic and gravity fields must share the reference CRS. Samples at up to one pixel spacing are averaged along each trace. Fields ending in _n count valid samples.',
     'Для каждого кольца подсчитаны соседи с общим центром в пределах пикселя, вложенные и пересекающиеся окружности. Для дуг сравниваются полные окружности. Карты показывают число центров на км² доступной площади и средний радиус в метрах. Шаг округляется до пикселя.': 'Counts describe concentric (within one pixel), nested and intersecting circles. Arcs are compared as full circles. Maps report centres per valid square kilometre and mean radius in metres. Grid spacing rounds to whole pixels.',

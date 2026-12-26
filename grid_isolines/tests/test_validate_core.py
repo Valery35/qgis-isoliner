@@ -382,6 +382,29 @@ def test_terracing_verdict_levels():
     assert vc.terracing_verdict({}) == ["unknown"]
 
 
+def test_point_heights_slope():
+    a, b = 404.8929138183594, 409.25701904296875
+    def read(i, j):
+        return a + (i - 3) * (b - a)
+    cell, value, status = vc.point_heights(119 / 30, 3.5, 7, 7, read)
+    assert status == "OK" and cell == a
+    assert abs(value - 406.92949625651) < 1e-9
+    assert vc.point_heights(4, 3.5, 7, 7, read) == (b, (a + b) / 2, "OK")
+
+
+def test_point_heights_mask_and_border():
+    def at(x, y):
+        return vc.point_heights(x, y, 2, 2, lambda i, j: [[0, 2], [4, None]][j][i])
+    assert at(0.5, 0.5) == (0, 0, "OK")
+    assert at(0.75, 0.5) == (0, 0.5, "OK")
+    assert at(0.75, 0.75) == (0, None, "NODATA")
+    assert at(1.5, 1.5) == (None, None, "NODATA")
+    assert at(0, 0) == (0, None, "EDGE")
+    assert at(2, 0) == (None, None, "OUTSIDE")
+    assert at(-0.1, 0.5) == (None, None, "OUTSIDE")
+    assert vc.point_heights(.75, .75, 2, 2, lambda i, j: 4*i*j) == (0, .25, "OK")
+
+
 def _run():
     fns = [(n, f) for n, f in sorted(globals().items())
            if n.startswith("test_") and callable(f)]

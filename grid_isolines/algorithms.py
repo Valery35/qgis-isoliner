@@ -22625,13 +22625,13 @@ class ContourResidualAlgorithm(IsolinerAlgorithm):
     def createInstance(self): return ContourResidualAlgorithm()
     def name(self): return "contourresidual"
     def displayName(self):
-        return self.tr("2.09 Невязка горизонталей против ЦМР")
+        return self.tr("2.09 Снести отметки на поверхность и проверить горизонтали")
     def helpUrl(self): return _help_url()
     def group(self): return self.tr(GROUP_TOPODIAG)
     def groupId(self): return GROUP_TOPODIAG_ID
 
     def shortHelpString(self):
-        return _help_version(_trh(
+        return _help_version(_trh('Для точек создаётся копия с Z по ЦМР. XY и атрибуты сохраняются. Z_ORIG хранит прежнюю Z, Z_SRC берётся из выбранного поля или из геометрии. Z_CELL и Z_BILIN показывают обе оценки, Z_DEM хранит выбранную высоту, DZ = Z_DEM − Z_SRC. Только OK означает успешный снос. OUTSIDE означает выход за растр, EDGE — нехватку соседей у края, NODATA — пропуск данных, EMPTY — пустую геометрию. Шаг и сечение нужны только для линий.') + "\n\n" + _trh(
             "Измеряет, насколько построенная ЦМР воспроизводит исходные горизонтали. В "
             "точках вдоль горизонтали берётся значение растра и сравнивается с "
             "отметкой горизонтали. Невязка положительна там, где ЦМР ниже "
@@ -22651,12 +22651,12 @@ class ContourResidualAlgorithm(IsolinerAlgorithm):
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterFeatureSource(
-            self.CONTOURS, self.tr("Горизонтали (линии)"),
-            [QgsProcessing.SourceType.TypeVectorLine]))
+            self.CONTOURS, self.tr("Точки для сноса на поверхность или горизонтали для проверки"),
+            [QgsProcessing.SourceType.TypeVectorLine, QgsProcessing.SourceType.TypeVectorPoint]))
         self.addParameter(QgsProcessingParameterField(
-            self.FIELD, self.tr("Поле отметки"),
+            self.FIELD, self.tr("Поле отметки (для точек можно оставить пустым)"),
             parentLayerParameterName=self.CONTOURS,
-            type=QgsProcessingParameterField.DataType.Numeric))
+            type=QgsProcessingParameterField.DataType.Numeric, optional=True))
         self.addParameter(QgsProcessingParameterRasterLayer(
             self.DEM, self.tr("ЦМР (построенный рельеф)")))
         self.addParameter(_advanced(QgsProcessingParameterBand(
@@ -22666,24 +22666,123 @@ class ContourResidualAlgorithm(IsolinerAlgorithm):
             self.STEP, self.tr("Шаг опробования вдоль горизонтали (0 = только вершины)"),
             QgsProcessingParameterNumber.Type.Double,
             defaultValue=_dv(self, self.STEP, 0.0), minValue=0.0))
-        self.addParameter(_advanced(QgsProcessingParameterEnum(
-            self.SAMPLING, self.tr("Выборка растра"),
+        self.addParameter(QgsProcessingParameterEnum(
+            self.SAMPLING, self.tr("Выборка растра для Z и проверки"),
             options=[self.tr("билинейно"), self.tr("ближайший")],
-            defaultValue=_dv(self, self.SAMPLING, 0))))
+            defaultValue=_dv(self, self.SAMPLING, 0)))
         self.addParameter(_advanced(QgsProcessingParameterNumber(
             self.INTERVAL, self.tr("Сечение рельефа (0 = определить по отметкам)"),
             QgsProcessingParameterNumber.Type.Double,
             defaultValue=_dv(self, self.INTERVAL, 0.0), minValue=0.0)))
         self.addParameter(QgsProcessingParameterFeatureSink(
-            self.OUTPUT, self.tr("Точки невязок"),
+            self.OUTPUT, self.tr("Точки на поверхности или точки невязок"),
             type=QgsProcessing.SourceType.TypeVectorPoint,
             optional=True, createByDefault=True))
         self.addParameter(QgsProcessingParameterFileDestination(
-            self.OUTPUT_HTML, self.tr("Отчёт о невязках (HTML)"),
+            self.OUTPUT_HTML, self.tr("Сводка или отчёт о невязках (HTML)"),
             self.tr("HTML files (*.html)"), optional=True,
             createByDefault=True))
 
         _restore_layer_defaults(self, (self.CONTOURS, self.DEM))
+
+    def _drape(self, parameters, context, feedback, src, rl, field, band, bilinear):
+        from functools import lru_cache
+        crs = src.sourceCrs()
+        if not crs.isValid() or not rl.crs().isValid():
+            raise QgsProcessingException(self.tr("Укажите системы координат точек и ЦМР."))
+        transform = QgsCoordinateTransform(crs, rl.crs(), context.transformContext())
+        ds = gdal.Open(rl.source())
+        if ds is None or not 1 <= band <= ds.RasterCount:
+            raise QgsProcessingException(self.tr("Не удалось открыть растр ЦМР."))
+        inv = gdal.InvGeoTransform(ds.GetGeoTransform())
+        if inv is None:
+            raise QgsProcessingException(self.tr("Вырожденная сетка ЦМР."))
+        b = ds.GetRasterBand(band)
+        mask = None if b.GetMaskFlags() & gdal.GMF_ALL_VALID else b.GetMaskBand()
+        scale, offset = b.GetScale(), b.GetOffset()
+
+        @lru_cache(maxsize=16384)
+        def read(i, j):
+            if mask is not None and not mask.ReadAsArray(i, j, 1, 1)[0, 0]:
+                return None
+            raw = float(b.ReadAsArray(i, j, 1, 1)[0, 0])
+            z = raw * (1 if scale is None else scale) + (offset or 0)
+            return z if np.isfinite(z) else None
+
+        fields = src.fields()
+        used = {f.name().lower() for f in fields}
+        for name in ("Z_ORIG", "Z_SRC", "Z_CELL", "Z_BILIN", "Z_DEM", "DZ", "STATUS"):
+            key = name
+            n = 1
+            while key.lower() in used:
+                key = "%s_%d" % (name, n)
+                n += 1
+            used.add(key.lower())
+            fields.append(QgsField(key, QVariant.String if name == "STATUS" else QVariant.Double))
+        wkb = QgsWkbTypes.addZ(src.wkbType())
+        sink, dest = self.parameterAsSink(parameters, self.OUTPUT, context, fields, wkb, crs)
+        if sink is None:
+            raise QgsProcessingException(self.tr("Укажите выходной слой точек."))
+        counts = {}
+        total = max(1, src.featureCount())
+        for idx, ft in enumerate(src.getFeatures()):
+            if feedback.isCanceled():
+                return {}
+            feedback.setProgress(int(100 * idx / total))
+            geom = ft.geometry()
+            old = cell = interp = z = None
+            status = "EMPTY"
+            if not geom.isEmpty():
+                if geom.isMultipart() and geom.constGet().numGeometries() > 1:
+                    raise QgsProcessingException(self.tr("Сначала разделите составные точки на простые."))
+                pt = next(geom.vertices())
+                old = float(pt.z()) if np.isfinite(pt.z()) else None
+                xy = transform.transform(QgsPointXY(pt)) if crs != rl.crs() else pt
+                col, row = gdal.ApplyGeoTransform(inv, xy.x(), xy.y())
+                cell, interp, status = _vc.point_heights(
+                    col, row, ds.RasterXSize, ds.RasterYSize, read)
+                z = interp if bilinear else cell
+                if z is not None:
+                    status = "OK"
+                if not QgsWkbTypes.hasZ(geom.wkbType()):
+                    geom.get().addZValue(float("nan"))
+                if z is not None:
+                    pt = next(geom.vertices())
+                    pt.setZ(z)
+                    if not geom.moveVertex(pt, 0):
+                        raise QgsProcessingException(self.tr("Не удалось записать высоту точки."))
+            ref = old
+            if field:
+                try:
+                    ref = float(ft[field])
+                    if not np.isfinite(ref):
+                        ref = None
+                except (TypeError, ValueError):
+                    ref = None
+            delta = z - ref if z is not None and ref is not None else None
+            out = QgsFeature(fields)
+            out.setGeometry(geom)
+            out.setAttributes(ft.attributes() + [old, ref, cell, interp, z, delta, status])
+            if not sink.addFeature(out):
+                raise QgsProcessingException(sink.lastError())
+            counts[status] = counts.get(status, 0) + 1
+        result = {self.OUTPUT: dest}
+        _set_output_name(context, dest, self.tr("Точки на поверхности ЦМР"))
+        _topo_group_layer(context, dest, self.tr("Топография"))
+        msg = self.tr("Точки на поверхности ЦМР") + " · " + (
+            self.tr("билинейно") if bilinear else self.tr("ближайший"))
+        stats = ", ".join("%s = %d" % (k, counts.get(k, 0))
+                          for k in ("OK", "OUTSIDE", "EDGE", "NODATA", "EMPTY"))
+        feedback.pushInfo(msg + " · " + stats)
+        if sum(counts.values()) > counts.get("OK", 0):
+            feedback.pushWarning(self.tr("Для точек со статусом кроме OK исходная Z оставлена без изменения."))
+        html = self.parameterAsFileOutput(parameters, self.OUTPUT_HTML, context)
+        if html:
+            with open(html, "w", encoding="utf-8") as fh:
+                fh.write('<meta charset="utf-8"><h2>%s</h2><p>%s</p><p>%s</p>' %
+                         (msg, stats, self.tr("Для точек со статусом кроме OK исходная Z оставлена без изменения.")))
+            result[self.OUTPUT_HTML] = html
+        return result
 
     def _process(self, parameters, context, feedback):
         feedback.pushInfo(_version_line())
@@ -22694,13 +22793,22 @@ class ContourResidualAlgorithm(IsolinerAlgorithm):
         rl = self.parameterAsRasterLayer(parameters, self.DEM, context)
         if src is None or rl is None:
             raise QgsProcessingException(self.tr(
-                "Нужны слой горизонталей и растр ЦМР."))
+                "Нужны точки или горизонтали и растр ЦМР."))
         field = self.parameterAsString(parameters, self.FIELD, context)
         band = self.parameterAsInt(parameters, self.BAND, context) or 1
         step = self.parameterAsDouble(parameters, self.STEP, context)
         bilinear = self.parameterAsEnum(parameters, self.SAMPLING, context) == 0
         interval = self.parameterAsDouble(parameters, self.INTERVAL, context)
 
+        if field and src.fields().indexOf(field) < 0:
+            raise QgsProcessingException(self.tr("Проверьте поле отметки."))
+        if QgsWkbTypes.geometryType(src.wkbType()) == QgsWkbTypes.GeometryType.PointGeometry:
+            result = self._drape(parameters, context, feedback, src, rl, field, band, bilinear)
+            if result:
+                _save_values(self, _saved)
+            return result
+        if not field:
+            raise QgsProcessingException(self.tr("Укажите поле отметки горизонталей."))
         ds = gdal.Open(rl.source())
         if ds is None:
             raise QgsProcessingException(self.tr("Не удалось открыть растр ЦМР."))

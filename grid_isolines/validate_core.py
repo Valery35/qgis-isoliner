@@ -106,6 +106,33 @@ def split_levels(levels, every=4, offset=0):
 
 # --- невязка -------------------------------------------------------------
 
+def point_heights(col, row, width, height, read):
+    """Pixel-corner coordinates. Never interpolate across gaps or extrapolate."""
+    if not (0 <= col < width and 0 <= row < height):
+        return None, None, "OUTSIDE"
+    cell = read(int(col), int(row))
+    if cell is None:
+        return None, None, "NODATA"
+
+    def weights(x):
+        x -= 0.5
+        if abs(x - round(x)) < 1e-8:
+            return [(round(x), 1.)]
+        i = int(np.floor(x))
+        return [(i, 1 - (x - i)), (i + 1, x - i)]
+
+    z = 0.
+    for i, wi in weights(col):
+        for j, wj in weights(row):
+            if not (0 <= i < width and 0 <= j < height):
+                return cell, None, "EDGE"
+            value = read(i, j)
+            if value is None:
+                return cell, None, "NODATA"
+            z += value * wi * wj
+    return cell, z, "OK"
+
+
 def residuals(xs, ys, z_true, arr, gt, bilinear=True):
     """Невязка в точках: отметка горизонтали минус значение ЦМР.
 
