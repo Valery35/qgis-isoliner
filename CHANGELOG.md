@@ -4,6 +4,11 @@
 версии: файл читается каталогом QGIS при каждой установке, и держать
 в нём двести килобайт истории незачем.
 
+## 5.13.74
+
+- 2.18. Редактор рельефа. Задайте площадку, дорогу, дамбу или русло на ЦМР. Для карьера и отвала настройте уступы и бермы. При перемещении вершин обновляются горизонтали и объёмы выемки и насыпи. Подбор отметки площадки учитывает выход уплотнённого грунта. Проект сохраняется в JSON, новая поверхность и разность высот в отдельных GeoTIFF.
+- 2.18 Terrain editor. Sketch pads, roads, dams and channels on a DEM. Set benches and berms for pits and dumps. Moving vertices updates contours and cut and fill volumes. Balance a pad with a compacted material yield factor. Save the design as JSON and export the surface and elevation change as separate GeoTIFFs.
+
 ## 5.13.73
 
 - 2.09. Снос точек на поверхность ЦМР с записью Z в копию слоя. Сохраняются исходные отметки, значение ячейки, результат билинейной интерполяции и разность высот. Точки без данных отмечаются отдельно.

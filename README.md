@@ -5,7 +5,7 @@
 [![Install in QGIS](https://img.shields.io/badge/Install%20in%20QGIS-blue.svg)](https://plugins.qgis.org/plugins/grid_isolines/) [![Plugin page](https://img.shields.io/badge/Plugin%20page-0f766e.svg)](https://www.informpp.ru/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/qgis-isoliner) [![Support development](https://img.shields.io/badge/Support-development-2ea44f)](https://github.com/Valery35#%D0%BF%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D1%82%D1%8C-%D1%80%D0%B0%D0%B7%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D1%83)
 
 A Processing-provider plugin for interpolating point data, building isolines and working with terrain.
-Isoliner has 89 tools. Group numbers run from 01 to 10. Both topography groups use 02. Tool numbers such as 1.01 and 10.10 are unchanged. For a local demo in 10.10, set Area (extent) in a projected CRS in metres.
+Isoliner has 90 tools. Group numbers run from 01 to 10. Both topography groups use 02. Tool numbers such as 1.01 and 10.10 are unchanged. For a local demo in 10.10, set Area (extent) in a projected CRS in metres.
 
 **Two companion plugins work alongside it.**
 [Isoliner3D](https://github.com/Valery35/qgis-isoliner3d) shows the
@@ -339,6 +339,7 @@ same license as QGIS itself. Full text in the `LICENSE` file.
 Full list — in [CHANGELOG.md](CHANGELOG.md); `metadata.txt` of the plugin keeps
 the last ten versions. The user manual (PDF) is
 
+- **5.13.74** - 2.18 Terrain editor. Sketch pads, roads, dams and channels on a DEM. Set benches and berms for pits and dumps. Moving vertices updates contours and cut and fill volumes. Balance a pad with a compacted material yield factor. Save the design as JSON and export the surface and elevation change as separate GeoTIFFs.
 - **5.13.73** - 2.09. Drape points on a DEM and write Z to a copy of the layer. Compare original elevations, cell values and bilinear estimates. Flag points without elevation data.
 - **5.13.72** - Vector lineament inputs, hillshade checks, duplicate removal, observed length and reverse network coverage.
 - **5.13.71** - Group 10 adds endpoint and overlap checks, weak trace continuation, orientation sets, circular scanlines, network branches, scarp profiles and reproducibility across sources.
