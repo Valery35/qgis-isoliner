@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugins>
+  <pyqgis_plugin name="Isoliner" version="5.13.74">
+    <description>2D kriging (GSLIB KB2D) and isoline / contour-polygon generation in QGIS. Кригинг 2D (GSLIB KB2D) и построение изолиний/контурных полигонов в QGIS.</description>
+    <version>5.13.74</version>
+    <homepage>https://github.com/Valery35/qgis-isoliner</homepage>
+    <tracker>https://github.com/Valery35/qgis-isoliner/issues</tracker>
+    <repository>https://github.com/Valery35/qgis-isoliner</repository>
+    <tags>kriging,geostatistics,variogram,interpolation,minimum curvature,cross-validation,contour,contours,isolines,hydrogeology,geology,gslib,raster,dem,terrain,topography,hydrology,watershed,flow accumulation,river network,slope,aspect,anudem,topo2raster,copernicus,gedtm30,mapzen,srtm,openstreetmap</tags>
+    <experimental>False</experimental>
+    <deprecated>False</deprecated>
+    <category>Analysis</category>
+    <qgis_minimum_version>3.16</qgis_minimum_version>
+    <qgis_maximum_version>4.99</qgis_maximum_version>
+    <author_name>ООО «Информ++»</author_name>
+    <changelog>5.13.74
+- 2.18. Редактор рельефа. Задайте площадку, дорогу, дамбу или русло на ЦМР. Для карьера и отвала настройте уступы и бермы. При перемещении вершин обновляются горизонтали и объёмы выемки и насыпи. Подбор отметки площадки учитывает выход уплотнённого грунта. Проект сохраняется в JSON, новая поверхность и разность высот в отдельных GeoTIFF.</changelog>
+    <file_name>grid_isolines.zip</file_name>
+    <download_url>https://github.com/Valery35/qgis-isoliner/releases/download/5.13.74/grid_isolines.zip</download_url>
+  </pyqgis_plugin>
+</plugins>
